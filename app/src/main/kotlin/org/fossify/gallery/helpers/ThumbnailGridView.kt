@@ -191,7 +191,7 @@ fun isRecycleBinThumbnailGrid(showAll: Boolean, mediaPath: String, view: Thumbna
     return showAll && mediaPath.isEmpty() && view == ThumbnailGridView.RECYCLE_BIN
 }
 
-/** Path passed to [org.fossify.gallery.asynctasks.GetMediaAsynctask] and media cache helpers. */
+/** Folder path passed to media cache helpers and [org.fossify.gallery.helpers.MediaFileQuery]. */
 fun thumbnailGridMediaFetchPath(showAll: Boolean, mediaPath: String, view: ThumbnailGridView): String {
     return when {
         isRecycleBinThumbnailGrid(showAll, mediaPath, view) -> RECYCLE_BIN

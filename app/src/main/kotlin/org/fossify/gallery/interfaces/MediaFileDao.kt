@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import org.fossify.gallery.models.MediaFile
+import org.fossify.gallery.models.TaggedPathRow
 
 @Dao
 interface MediaFileDao {
@@ -77,6 +78,12 @@ interface MediaFileDao {
 
     @Query("SELECT COUNT(*) FROM media_files WHERE metadata_dirty = 1 AND ms_is_pending = 0 AND fs_state != 2")
     fun countDirty(): Int
+
+    @Query("SELECT full_path, xmp_tags FROM media_files WHERE xmp_tags != ''")
+    fun getTaggedPathsAndTags(): List<TaggedPathRow>
+
+    @Query("SELECT COUNT(*) FROM media_files WHERE deleted_ts = 0")
+    fun countActive(): Int
 
     /**
      * Commits a read only if the `bytes_read_*` snapshot is still the one the read started from, so an in-app rating or tag

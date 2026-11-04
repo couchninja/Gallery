@@ -17,6 +17,12 @@ import org.fossify.commons.helpers.*
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyTextView
 import org.fossify.gallery.R as GalleryR
+import org.fossify.gallery.extensions.config
+import org.fossify.gallery.extensions.mediaFilesDB
+import org.fossify.commons.helpers.SORT_BY_DATE_MODIFIED
+import org.fossify.gallery.helpers.BytesDateStatus
+import org.fossify.gallery.helpers.CaptureTimeReader
+import org.fossify.gallery.helpers.MediaFileResolver
 import java.io.File
 import java.io.InputStream
 import java.util.*
@@ -113,6 +119,8 @@ class MediaPropertiesDialog : BasePropertiesDialog {
                     }
                 }
                 updatePropertyValue(mActivity, mDialogView.root, GalleryR.id.properties_last_modified_mediastore, mediaStoreLabel)
+
+                addIndexedSourceProperties(path)
 
                 val exif = if (isNougatPlus() && mActivity.isPathOnOTG(fileDirItem.path)) {
                     ExifInterface((mActivity as BaseSimpleActivity).getFileInputStreamSync(fileDirItem.path)!!)
@@ -255,6 +263,65 @@ class MediaPropertiesDialog : BasePropertiesDialog {
         activity.runOnUiThread {
             (view.findViewById<LinearLayout>(propertyId).findViewById<MyTextView>(R.id.property_value)).text = value
         }
+    }
+
+    private fun addIndexedSourceProperties(path: String) {
+        if (mActivity.mediaFilesDB.countActive() == 0) {
+            return
+        }
+        val row = mActivity.mediaFilesDB.getByPath(path) ?: return
+        val cfg = mActivity.config
+        val useFilenameDates = cfg.guessCaptureDateFromFilename
+        val preferMsModified = cfg.getFolderSorting(path.getParentPath()) and SORT_BY_DATE_MODIFIED != 0
+        val lastModified = MediaFileResolver.resolveLastModified(row, preferMsModified)
+        val resolvedDate = MediaFileResolver.resolveDateTaken(row, useFilenameDates, lastModified)
+
+        mActivity.runOnUiThread {
+            addProperty(GalleryR.string.properties_sources, "")
+            addProperty(
+                GalleryR.string.date_taken_bytes,
+                formatIndexedDate(row.bytesDateTaken, row.bytesDateTakenStatus == BytesDateStatus.FOUND),
+            )
+            addProperty(
+                GalleryR.string.date_taken_mediastore,
+                formatIndexedDate(row.msDateTaken, row.msDateTaken != 0L),
+            )
+            if (useFilenameDates) {
+                addProperty(
+                    GalleryR.string.date_taken_filename,
+                    formatIndexedDate(row.filenameDateTaken, row.filenameDateTaken != 0L),
+                )
+            }
+            addProperty(
+                GalleryR.string.rating_xmp,
+                if (row.xmpRating > 0) row.xmpRating.toString() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.size_filesystem,
+                if (row.fsSize > 0L) row.fsSize.formatSize() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.size_mediastore,
+                if (row.msSize > 0L) row.msSize.formatSize() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.coalesced_date_taken,
+                if (resolvedDate.millis != 0L) {
+                    resolvedDate.millis.formatDate(mActivity)
+                } else {
+                    mActivity.getString(GalleryR.string.value_unknown)
+                },
+            )
+        }
+    }
+
+    private fun formatIndexedDate(millis: Long, known: Boolean): String {
+        if (!known || millis == 0L) {
+            return mActivity.getString(GalleryR.string.value_unknown)
+        }
+        return CaptureTimeReader.normalizeCaptureTimeMillis(millis).takeIf { it != 0L }
+            ?.formatDate(mActivity)
+            ?: mActivity.getString(GalleryR.string.value_unknown)
     }
 
     /**

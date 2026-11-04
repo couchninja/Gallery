@@ -75,6 +75,8 @@ class SettingsActivity : SimpleActivity() {
         setupChangeDateTimeFormat()
         setupFileLoadingPriority()
         setupMetadataIndexing()
+        setupShowCrawlProgress()
+        setupSaveViewerMetadataReads()
         setupGuessCaptureDateFromFilename()
         setupManageIncludedFolders()
         setupManageExcludedFolders()
@@ -188,10 +190,26 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsMetadataIndexProgress.setIndicatorColor(getProperPrimaryColor())
         binding.settingsMetadataIndexProgress.trackColor = getProperPrimaryColor().adjustAlpha(0.25f)
         binding.settingsMetadataIndexHolder.setOnClickListener {
-            val progress = MediaMetadataIndexer.getProgress()
-            if (!(progress.isRunning && progress.isFullRescan)) {
-                MediaMetadataIndexer.schedule(this, force = true)
+            val meta = LibraryCrawlCoordinator.currentProgress()[CrawlProgress.Worker.METADATA]
+            if (meta?.running != true) {
+                LibraryCrawlCoordinator.forceFullRescan()
             }
+        }
+    }
+
+    private fun setupShowCrawlProgress() {
+        binding.settingsShowCrawlProgress.isChecked = config.showCrawlProgress
+        binding.settingsShowCrawlProgressHolder.setOnClickListener {
+            binding.settingsShowCrawlProgress.toggle()
+            config.showCrawlProgress = binding.settingsShowCrawlProgress.isChecked
+        }
+    }
+
+    private fun setupSaveViewerMetadataReads() {
+        binding.settingsSaveViewerMetadataReads.isChecked = config.saveViewerMetadataReads
+        binding.settingsSaveViewerMetadataReadsHolder.setOnClickListener {
+            binding.settingsSaveViewerMetadataReads.toggle()
+            config.saveViewerMetadataReads = binding.settingsSaveViewerMetadataReads.isChecked
         }
     }
 
@@ -200,7 +218,7 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsGuessCaptureDateFromFilenameHolder.setOnClickListener {
             binding.settingsGuessCaptureDateFromFilename.toggle()
             config.guessCaptureDateFromFilename = binding.settingsGuessCaptureDateFromFilename.isChecked
-            MediaMetadataIndexer.schedule(this, force = true)
+            LibraryCrawlCoordinator.forceFullRescan()
         }
     }
 
@@ -228,46 +246,31 @@ class SettingsActivity : SimpleActivity() {
     }
 
     private fun updateMetadataIndexProgress() {
-        val progress = MediaMetadataIndexer.getProgress()
+        val snapshot = LibraryCrawlCoordinator.currentProgress()
+        val meta = snapshot[CrawlProgress.Worker.METADATA]
+        val anyRunning = snapshot.values.any { it.running }
         binding.settingsMetadataIndexProgress.apply {
-            isIndeterminate = progress.isRunning && !progress.isListed
-            if (progress.isListed) {
+            isIndeterminate = meta?.running == true && meta.total == 0
+            if (meta?.running == true && meta.total > 0) {
                 max = 100
-                setProgressCompat(progress.percent, true)
+                setProgressCompat((meta.done * 100 / meta.total).coerceIn(0, 100), true)
             }
-            visibility = if (progress.isRunning) View.VISIBLE else View.INVISIBLE
+            visibility = if (anyRunning) View.VISIBLE else View.INVISIBLE
         }
 
         val status = when {
-            progress.isRunning && !progress.isListed -> getString(
-                if (progress.isFullRescan) R.string.metadata_index_listing_full else R.string.metadata_index_listing
+            meta?.running == true && meta.total == 0 -> getString(R.string.metadata_index_listing)
+            meta?.running == true -> getString(
+                R.string.metadata_index_running,
+                (meta.done * 100 / meta.total.coerceAtLeast(1)).coerceIn(0, 100),
+                meta.done,
+                meta.total,
             )
-
-            progress.isRunning -> getString(
-                if (progress.isFullRescan) R.string.metadata_index_running_full else R.string.metadata_index_running,
-                progress.percent,
-                progress.processed,
-                progress.total
-            )
-
-            progress.finishedAt == 0L -> null
-
-            progress.total == 0 -> getString(
-                if (progress.isFullRescan) R.string.metadata_index_up_to_date_full else R.string.metadata_index_up_to_date,
-                progress.finishedAt.formatDate(this)
-            )
-
-            else -> getString(
-                R.string.metadata_index_result,
-                progress.finishedAt.formatDate(this),
-                progress.found,
-                progress.total
-            )
+            else -> null
         }
 
         val hint = when {
-            MediaMetadataIndexer.isFullRescanQueued() -> getString(R.string.metadata_index_queued)
-            progress.isRunning -> null
+            anyRunning -> null
             else -> getString(R.string.metadata_index_schedule)
         }
 

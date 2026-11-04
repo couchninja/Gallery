@@ -1,8 +1,10 @@
 package org.fossify.gallery.helpers
 
 import android.content.Context
+import org.fossify.gallery.extensions.mediaFilesDB
 import org.fossify.gallery.extensions.mediaMetadataDB
 import org.fossify.gallery.models.MediaMetadata
+import org.fossify.gallery.models.MediaMetadata.Companion.decodeTags
 import java.util.Locale
 
 /** In-memory reverse map from XMP tag to the paths of photos carrying it, mirrored from the metadata cache. */
@@ -12,6 +14,20 @@ object XmpTagIndex {
     private val keyByLowercasePath = HashMap<String, String>()
 
     fun loadFromDb(context: Context) {
+        try {
+            val tagged = context.mediaFilesDB.getTaggedPathsAndTags()
+            if (tagged.isNotEmpty()) {
+                pathsByTag.clear()
+                tagsByPath.clear()
+                keyByLowercasePath.clear()
+                tagged.forEach { row ->
+                    putLocked(row.fullPath, decodeTags(row.xmpTags))
+                }
+                return
+            }
+        } catch (_: Exception) {
+        }
+
         val entries = try {
             context.mediaMetadataDB.getAll()
         } catch (_: Exception) {

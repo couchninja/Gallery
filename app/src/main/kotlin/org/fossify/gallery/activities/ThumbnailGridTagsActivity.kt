@@ -18,7 +18,6 @@ import org.fossify.gallery.adapters.ThumbnailGridTagsAdapter
 import org.fossify.gallery.databinding.ActivityThumbnailGridTagsBinding
 import org.fossify.gallery.helpers.ACTION_MEDIA_METADATA_INDEX_UPDATED
 import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED
-import org.fossify.gallery.helpers.MediaMetadataIndexer
 import org.fossify.gallery.helpers.THUMBNAIL_GRID_SELECTED_TAG
 import org.fossify.gallery.helpers.THUMBNAIL_GRID_SELECTED_VIEW
 import org.fossify.gallery.helpers.ThumbnailGridView
@@ -88,7 +87,6 @@ class ThumbnailGridTagsActivity : SimpleActivity() {
         binding.thumbnailGridTagsList.adapter = adapter
         registerIndexReceiver()
         warmTagIndexFromDb()
-        MediaMetadataIndexer.schedule(applicationContext)
         refreshTags()
         binding.root.postDelayed({
             if (!indexUpdateReceived) {

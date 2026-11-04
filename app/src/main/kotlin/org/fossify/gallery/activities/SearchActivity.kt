@@ -13,7 +13,7 @@ import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.gallery.R
 import org.fossify.gallery.adapters.MediaAdapter
-import org.fossify.gallery.asynctasks.GetMediaAsynctask
+import org.fossify.gallery.helpers.ACTION_LIBRARY_CHANGED
 import org.fossify.gallery.databinding.ActivitySearchBinding
 import org.fossify.gallery.extensions.*
 import org.fossify.gallery.helpers.GridSpacingItemDecoration
@@ -33,7 +33,6 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
     
     private var mLastSearchedText = ""
 
-    private var mCurrAsyncTask: GetMediaAsynctask? = null
     private var mAllMedia = ArrayList<ThumbnailItem>()
 
     private val binding by viewBinding(ActivitySearchBinding::inflate)
@@ -54,11 +53,6 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
     override fun onResume() {
         super.onResume()
         updateMenuColors()
-    }
-
-    override fun onDestroy() {
-        super.onDestroy()
-        mCurrAsyncTask?.stopFetching()
     }
 
     private fun setupOptionsMenu() {
@@ -249,24 +243,12 @@ class SearchActivity : SimpleActivity(), MediaOperationsListener {
                 setupAdapter()
                 refreshCachedExifRatings()
             }
-            startAsyncTask(false)
         }
-    }
-
-    private fun startAsyncTask(updateItems: Boolean) {
-        mCurrAsyncTask?.stopFetching()
-        mCurrAsyncTask = GetMediaAsynctask(applicationContext, "", showAll = true) {
-            mAllMedia = it.clone() as ArrayList<ThumbnailItem>
-            if (updateItems) {
-                textChanged(mLastSearchedText)
-            }
-        }
-
-        mCurrAsyncTask!!.execute()
     }
 
     override fun refreshItems() {
-        startAsyncTask(true)
+        getAllMedia()
+        textChanged(mLastSearchedText)
     }
 
     override fun tryDeleteFiles(fileDirItems: ArrayList<FileDirItem>, skipRecycleBin: Boolean) {

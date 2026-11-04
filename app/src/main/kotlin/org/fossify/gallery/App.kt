@@ -10,7 +10,6 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.LoadTimer
-import org.fossify.gallery.helpers.MediaMetadataIndexer
 import org.fossify.gallery.helpers.ThumbnailGridViewConfig
 import org.fossify.gallery.helpers.ThumbnailGridViewShortcuts
 import org.fossify.gallery.helpers.XmpTagIndex
@@ -27,7 +26,6 @@ class App : FossifyApp() {
         LibraryCrawlCoordinator.init(this)
         ensureBackgroundThread {
             XmpTagIndex.loadFromDb(this)
-            MediaMetadataIndexer.schedule(this)
         }
         Reprint.initialize(this)
         Picasso.setSingletonInstance(Picasso.Builder(this).downloader(object : Downloader {

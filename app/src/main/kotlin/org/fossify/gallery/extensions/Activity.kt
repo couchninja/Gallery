@@ -43,6 +43,9 @@ import org.fossify.gallery.dialogs.PickDirectoryDialog
 import org.fossify.gallery.dialogs.ResizeMultipleImagesDialog
 import org.fossify.gallery.dialogs.ResizeWithPathDialog
 import org.fossify.gallery.helpers.DIRECTORY
+import org.fossify.gallery.helpers.MediaFileWrites.clearBinnedMediaFileRows
+import org.fossify.gallery.helpers.MediaFileWrites.moveRowToRecycleBin
+import org.fossify.gallery.helpers.MediaFileWrites.restoreRowFromRecycleBin
 import org.fossify.gallery.helpers.RECYCLE_BIN
 import org.fossify.gallery.helpers.TEMP_FOLDER_NAME
 import org.fossify.gallery.helpers.THUMBNAIL_GRID_VIEW_SHORTCUT_ID
@@ -379,6 +382,7 @@ fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback:
                     if (fileDocument.getItemSize(true) == copiedSize && getDoesFilePathExist(destination)) {
                         preserveRecycleBinLastModified(destination, lastModified)
                         mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
+                        moveRowToRecycleBin(source, destination, System.currentTimeMillis())
                         pathsCnt--
                     }
                 } catch (e: Exception) {
@@ -396,6 +400,7 @@ fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback:
                     if (file.copyRecursively(internalFile, true)) {
                         preserveRecycleBinLastModified(internalFile.path, lastModified)
                         mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
+                        moveRowToRecycleBin(source, internalFile.path, System.currentTimeMillis())
                         pathsCnt--
                     }
                 } catch (e: Exception) {
@@ -466,6 +471,7 @@ fun BaseSimpleActivity.restoreRecycleBinPaths(paths: ArrayList<String>, callback
 
                 if (File(source).length() == copiedSize) {
                     mediaDB.updateDeleted(destination.removePrefix(recycleBinPath), 0, "$RECYCLE_BIN${source.removePrefix(recycleBinPath)}")
+                    restoreRowFromRecycleBin(source, destination)
                 }
                 preserveRecycleBinLastModified(destination, lastModified)
                 newPaths.add(destination)
@@ -495,6 +501,7 @@ fun BaseSimpleActivity.emptyTheRecycleBin(callback: (() -> Unit)? = null) {
         try {
             recycleBin.deleteRecursively()
             mediaDB.clearRecycleBin()
+            clearBinnedMediaFileRows()
             directoryDB.deleteRecycleBin()
             toast(org.fossify.commons.R.string.recycle_bin_emptied)
             callback?.invoke()

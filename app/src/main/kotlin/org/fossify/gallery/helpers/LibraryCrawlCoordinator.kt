@@ -111,6 +111,17 @@ object LibraryCrawlCoordinator {
     }
 
     /** Reads metadata for one file right away, for the viewer. */
+    /** Re-runs both crawlers over the whole library and drains dirty rows through the metadata reader. */
+    fun forceFullRescan() {
+        if (!permissionGranted.get()) {
+            return
+        }
+        started.set(true)
+        runMediaStore(CrawlScope.All, deltaAllowed = false)
+        runFilesystem(CrawlScope.All)
+        scheduleReader()
+    }
+
     fun readNow(path: String, callback: (xmpChanged: Boolean) -> Unit) {
         readerExecutor.execute {
             val changed = runCatching { MetadataReader(app).readNow(PathNormalizer.normalize(path)) }.getOrDefault(false)
@@ -158,6 +169,7 @@ object LibraryCrawlCoordinator {
                     publish(CrawlProgress(CrawlProgress.Worker.MEDIA_STORE, true, done, total, folderOf(scope)))
                 }
                 if (result.changedRows > 0 || result.removedRows > 0) {
+                    runCatching { DirectoryAggregator.rebuild(app) }
                     notifyLibraryChanged()
                 }
             } catch (e: Exception) {
@@ -185,6 +197,7 @@ object LibraryCrawlCoordinator {
                     MediaStoreNudger.forLagging(app, result.mediaStoreLagging)
                 }
                 if (result.changedRows > 0 || result.removedRows > 0) {
+                    runCatching { DirectoryAggregator.rebuild(app) }
                     notifyLibraryChanged()
                 }
             } catch (e: Exception) {

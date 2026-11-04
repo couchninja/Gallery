@@ -96,7 +96,7 @@ import org.fossify.commons.models.FileDirItem
 import org.fossify.gallery.BuildConfig
 import org.fossify.gallery.R
 import org.fossify.gallery.adapters.MyPagerAdapter
-import org.fossify.gallery.asynctasks.GetMediaAsynctask
+import org.fossify.gallery.extensions.getCachedMedia
 import org.fossify.gallery.databinding.ActivityMediumBinding
 import org.fossify.gallery.dialogs.SaveAsDialog
 import org.fossify.gallery.dialogs.SlideshowDialog
@@ -143,7 +143,10 @@ import org.fossify.gallery.helpers.bindViewerExifFavoriteHeart
 import org.fossify.gallery.helpers.bindViewerExifRating
 import org.fossify.gallery.helpers.setupViewerExifRatingInput
 import org.fossify.gallery.helpers.XmpTagDisplay
+import org.fossify.gallery.extensions.mediaFilesDB
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.loadXmpMetadata
+import org.fossify.gallery.models.MediaMetadata
 import org.fossify.gallery.helpers.readXmpMetadataFromPath
 import org.fossify.gallery.helpers.isJpeg
 import org.fossify.gallery.dialogs.EditXmpTagsDialog
@@ -1250,6 +1253,37 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun loadXmpMetadataAsync(medium: Medium, generation: Int) {
+        if (mediaFilesDB.countActive() > 0) {
+            val tags = XmpTagIndex.getTags(medium.path)
+            runOnUiThread {
+                if (generation != mXmpMetadataGeneration || isDestroyed) {
+                    return@runOnUiThread
+                }
+                if (config.bottomActions) {
+                    bindViewerExifRating(getViewerExifRatingBar(), medium.exifRating)
+                    bindViewerExifFavoriteHeart(getViewerExifFavoriteHeart(), tags)
+                }
+                bindViewerXmpTags(tags, medium.path)
+            }
+            if (config.saveViewerMetadataReads) {
+                LibraryCrawlCoordinator.readNow(medium.path) { _ ->
+                    runOnUiThread {
+                        if (generation != mXmpMetadataGeneration || isDestroyed) {
+                            return@runOnUiThread
+                        }
+                        val row = mediaFilesDB.getByPath(medium.path) ?: return@runOnUiThread
+                        medium.exifRating = row.xmpRating
+                        val freshTags = MediaMetadata.decodeTags(row.xmpTags)
+                        if (config.bottomActions) {
+                            bindViewerExifRating(getViewerExifRatingBar(), row.xmpRating)
+                            bindViewerExifFavoriteHeart(getViewerExifFavoriteHeart(), freshTags)
+                        }
+                        bindViewerXmpTags(freshTags, medium.path)
+                    }
+                }
+            }
+            return
+        }
         mXmpMetadataExecutor.execute {
             if (generation != mXmpMetadataGeneration) {
                 return@execute
@@ -1556,9 +1590,9 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun refreshViewPager(refetchPosition: Boolean = false) {
         val isRandomSorting = config.getFolderSorting(mDirectory) and SORT_BY_RANDOM != 0
         if (!isRandomSorting || isExternalIntent()) {
-            GetMediaAsynctask(applicationContext, mDirectory, isPickImage = false, isPickVideo = false, showAll = mShowAll) {
+            getCachedMedia(mDirectory, group = false) {
                 gotMedia(it, refetchViewPagerPosition = refetchPosition)
-            }.execute()
+            }
         }
     }
 

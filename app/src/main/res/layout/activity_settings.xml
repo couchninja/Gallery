@@ -185,6 +185,36 @@
             </RelativeLayout>
 
             <RelativeLayout
+                android:id="@+id/settings_show_crawl_progress_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_show_crawl_progress"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/show_crawl_progress" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
+                android:id="@+id/settings_save_viewer_metadata_reads_holder"
+                style="@style/SettingsHolderSwitchStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+
+                <org.fossify.commons.views.MyMaterialSwitch
+                    android:id="@+id/settings_save_viewer_metadata_reads"
+                    style="@style/SettingsSwitchStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/save_viewer_metadata_reads" />
+
+            </RelativeLayout>
+
+            <RelativeLayout
                 android:id="@+id/settings_guess_capture_date_from_filename_holder"
                 style="@style/SettingsHolderSwitchStyle"
                 android:layout_width="match_parent"

@@ -77,7 +77,8 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.sumByLong
 import org.fossify.commons.views.MySquareImageView
 import org.fossify.gallery.R
-import org.fossify.gallery.asynctasks.GetMediaAsynctask
+import org.fossify.gallery.helpers.DirectoryAggregator
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.databases.GalleryDatabase
 import org.fossify.gallery.helpers.Config
 import org.fossify.gallery.helpers.XmpTagIndex
@@ -94,6 +95,11 @@ import org.fossify.gallery.helpers.LOCATION_SD
 import org.fossify.gallery.helpers.ACTION_MEDIA_STORE_PATH_CHANGED
 import org.fossify.gallery.helpers.CaptureTimeReader
 import org.fossify.gallery.helpers.MediaFetcher
+import org.fossify.gallery.helpers.MediaFileQuery
+import org.fossify.gallery.helpers.MediaFileResolver
+import org.fossify.gallery.helpers.MediaFileWrites.deleteMediaFileRow
+import org.fossify.gallery.helpers.MediaFileWrites.renameMediaFilePath
+import org.fossify.gallery.helpers.MediaStoreNudger
 import org.fossify.gallery.helpers.PATH
 import org.fossify.gallery.helpers.applyExifRatingsToMedia
 import org.fossify.gallery.helpers.MyWidgetProvider
@@ -531,32 +537,7 @@ fun Context.rescanFolderMedia(path: String) {
 }
 
 fun Context.rescanFolderMediaSync(path: String) {
-    getCachedMedia(path) { cached ->
-        GetMediaAsynctask(
-            context = applicationContext,
-            mPath = path,
-            isPickImage = false,
-            isPickVideo = false,
-            showAll = false
-        ) { newMedia ->
-            ensureBackgroundThread {
-                val media = newMedia.filterIsInstance<Medium>() as ArrayList<Medium>
-                try {
-                    mediaDB.insertAll(media)
-
-                    cached.forEach { thumbnailItem ->
-                        if (!newMedia.contains(thumbnailItem)) {
-                            val mediumPath = (thumbnailItem as? Medium)?.path
-                            if (mediumPath != null) {
-                                deleteDBPath(mediumPath)
-                            }
-                        }
-                    }
-                } catch (ignored: Exception) {
-                }
-            }
-        }.execute()
-    }
+    LibraryCrawlCoordinator.onFolderOpened(path)
 }
 
 fun Context.storeDirectoryItems(items: ArrayList<Directory>) {
@@ -951,6 +932,11 @@ private fun Context.loadCachedMediaList(
     getImagesOnly: Boolean,
     onStatus: ((String) -> Unit)? = null,
 ): ArrayList<Medium> {
+    if (mediaFilesDB.countActive() > 0 || path == RECYCLE_BIN) {
+        onStatus?.invoke(getString(R.string.loading_media_reading_cache))
+        return MediaFileQuery.loadVisibleMedia(this, path, getVideosOnly, getImagesOnly)
+    }
+
     var media = ArrayList<Medium>()
     if (path == RECYCLE_BIN) {
         media.addAll(getUpdatedDeletedMedia())
@@ -1073,14 +1059,15 @@ fun Context.buildGroupedMediaFromCache(
     val media = LoadTimer.section("loadCachedMediaList") {
         loadCachedMediaList(path, getVideosOnly, getImagesOnly, onStatus)
     }
-    applyDbCaptureTimesForSort(media, path)
-
-    if (config.showExifRatings && media.isNotEmpty()) {
-        val ratings = when {
-            path.isEmpty() -> mediaFetcher.getExifRatings()
-            else -> mediaFetcher.getFolderExifRatings(path)
+    if (mediaFilesDB.countActive() == 0) {
+        applyDbCaptureTimesForSort(media, path)
+        if (config.showExifRatings && media.isNotEmpty()) {
+            val ratings = when {
+                path.isEmpty() -> mediaFetcher.getExifRatings()
+                else -> mediaFetcher.getFolderExifRatings(path)
+            }
+            applyExifRatingsToMedia(media, ratings)
         }
-        applyExifRatingsToMedia(media, ratings)
     }
 
     val pathToUse = path.ifEmpty { SHOW_ALL }
@@ -1136,6 +1123,7 @@ fun Context.updateDBMediaPath(oldPath: String, newPath: String) {
     val newParentPath = newPath.getParentPath()
     try {
         mediaDB.updateMedium(newFilename, newPath, newParentPath, oldPath)
+        renameMediaFilePath(oldPath, newPath)
     } catch (ignored: Exception) {
     }
 }
@@ -1164,16 +1152,16 @@ fun Context.getOTGFolderChildrenNames(path: String): MutableList<String?>? {
 
 // remove the "recycle_bin" from the file path prefix, replace it with real bin path /data/user...
 fun Context.getUpdatedDeletedMedia(): ArrayList<Medium> {
-    val media = try {
-        mediaDB.getDeletedMedia() as ArrayList<Medium>
-    } catch (ignored: Exception) {
+    return try {
+        val cfg = config
+        val preferMediaStoreModified = cfg.getFolderSorting(SHOW_ALL) and SORT_BY_DATE_MODIFIED != 0
+        val useFilenameDates = cfg.guessCaptureDateFromFilename
+        mediaFilesDB.getBinned().map {
+            MediaFileResolver.toMedium(it, preferMediaStoreModified, useFilenameDates)
+        } as ArrayList<Medium>
+    } catch (_: Exception) {
         ArrayList()
     }
-
-    media.forEach {
-        it.path = File(recycleBinPath, it.path.removePrefix(RECYCLE_BIN)).toString()
-    }
-    return media
 }
 
 fun Context.deleteDBPath(path: String) {
@@ -1184,7 +1172,7 @@ fun Context.deleteMediumWithPath(path: String) {
     try {
         mediaDB.deleteMediumPath(path)
         mediaMetadataDB.deletePath(path)
-        XmpTagIndex.remove(path)
+        deleteMediaFileRow(path)
     } catch (ignored: Exception) {
     }
 }
@@ -1275,41 +1263,8 @@ fun Context.addPathToDB(path: String) {
         if (!getDoesFilePathExist(path)) {
             return@ensureBackgroundThread
         }
-
-        val type = when {
-            path.isVideoFast() -> TYPE_VIDEOS
-            path.isGif() -> TYPE_GIFS
-            path.isRawFast() -> TYPE_RAWS
-            path.isSvg() -> TYPE_SVGS
-            path.isPortrait() -> TYPE_PORTRAITS
-            else -> TYPE_IMAGES
-        }
-
-        try {
-            val videoDuration = if (type == TYPE_VIDEOS) getDuration(path) ?: 0 else 0
-            val medium = Medium(
-                id = null,
-                name = path.getFilenameFromPath(),
-                path = path,
-                parentPath = path.getParentPath(),
-                modified = System.currentTimeMillis(),
-                taken = System.currentTimeMillis(),
-                size = File(path).length(),
-                type = type,
-                videoDuration = videoDuration,
-                deletedTS = 0L,
-                mediaStoreId = 0L
-            )
-
-            mediaDB.insert(medium)
-            sendBroadcast(
-                Intent(ACTION_MEDIA_STORE_PATH_CHANGED).apply {
-                    setPackage(packageName)
-                    putExtra(PATH, path)
-                }
-            )
-        } catch (ignored: Exception) {
-        }
+        LibraryCrawlCoordinator.onFolderOpened(path.getParentPath())
+        MediaStoreNudger.forLagging(this, listOf(path))
     }
 }
 
@@ -1411,61 +1366,10 @@ fun Context.getDirectorySortingValue(
 }
 
 fun Context.updateDirectoryPath(path: String) {
-    val mediaFetcher = MediaFetcher(applicationContext)
-    val getImagesOnly = false
-    val getVideosOnly = false
-    val hiddenString = getString(R.string.hidden)
-    val albumCovers = config.parseAlbumCovers()
-    val includedFolders = config.includedFolders
-    val noMediaFolders = getNoMediaFoldersSync()
-
-    val sorting = config.getFolderSorting(path)
-    val grouping = config.getFolderGrouping(path)
-    val getProperDateTaken = config.directorySorting and SORT_BY_DATE_TAKEN != 0
-            || sorting and SORT_BY_DATE_TAKEN != 0
-            || grouping and GROUP_BY_DATE_TAKEN_DAILY != 0
-            || grouping and GROUP_BY_DATE_TAKEN_MONTHLY != 0
-
-    val getProperLastModified = config.directorySorting and SORT_BY_DATE_MODIFIED != 0
-            || sorting and SORT_BY_DATE_MODIFIED != 0
-            || grouping and GROUP_BY_LAST_MODIFIED_DAILY != 0
-            || grouping and GROUP_BY_LAST_MODIFIED_MONTHLY != 0
-            || getProperDateTaken
-
-    val getProperFileSize = config.directorySorting and SORT_BY_SIZE != 0
-
-    val lastModifieds = if (getProperLastModified) {
-        mediaFetcher.getFolderLastModifieds(path)
-    } else {
-        HashMap()
+    LibraryCrawlCoordinator.onFolderOpened(path)
+    ensureBackgroundThread {
+        DirectoryAggregator.rebuildFolder(this, path)
     }
-
-    val metadataCache = mediaFetcher.getFolderMetadataCache(path)
-    val dateTakens = metadataCache.dateTakens
-    val exifRatings = metadataCache.exifRatings
-    val curMedia = mediaFetcher.getFilesFrom(
-        curPath = path,
-        isPickImage = getImagesOnly,
-        isPickVideo = getVideosOnly,
-        getProperDateTaken = getProperDateTaken,
-        getProperLastModified = getProperLastModified,
-        getProperFileSize = getProperFileSize,
-        getVideoDurations = false,
-        lastModifieds = lastModifieds,
-        dateTakens = dateTakens,
-        exifRatings = exifRatings,
-        android11Files = null
-    )
-    val directory = createDirectoryFromMedia(
-        path = path,
-        curMedia = curMedia,
-        albumCovers = albumCovers,
-        hiddenString = hiddenString,
-        includedFolders = includedFolders,
-        getProperFileSize = getProperFileSize,
-        noMediaFolders = noMediaFolders
-    )
-    updateDBDirectory(directory)
 }
 
 fun Context.getMediaStoreIdForPath(path: String): Long {

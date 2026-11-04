@@ -1,10 +1,5 @@
 package org.fossify.gallery.activities
 
-import android.content.Intent
-import android.database.ContentObserver
-import android.net.Uri
-import android.provider.MediaStore.Images
-import android.provider.MediaStore.Video
 import android.view.WindowManager
 import androidx.appcompat.app.AlertDialog
 import org.fossify.commons.activities.BaseSimpleActivity
@@ -14,38 +9,13 @@ import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.commons.helpers.isPiePlus
 import org.fossify.gallery.R
 import org.fossify.gallery.dialogs.StoragePermissionRequiredDialog
-import org.fossify.gallery.extensions.addPathToDB
 import org.fossify.gallery.extensions.config
-import org.fossify.gallery.extensions.deleteMediumWithPath
-import org.fossify.gallery.extensions.updateDirectoryPath
-import org.fossify.gallery.helpers.ACTION_MEDIA_STORE_PATH_CHANGED
 import org.fossify.gallery.helpers.LibraryCrawlCoordinator
-import org.fossify.gallery.helpers.shouldRemoveCachedMediaForPath
 import org.fossify.gallery.helpers.getPermissionsToRequest
 
 open class SimpleActivity : BaseSimpleActivity() {
 
     private var dialog: AlertDialog? = null
-
-    private val observer = object : ContentObserver(null) {
-        override fun onChange(selfChange: Boolean, uri: Uri?) {
-            super.onChange(selfChange, uri)
-            ensureBackgroundThread {
-                if (uri != null) {
-                    val path = getRealPathFromURI(uri)
-                    if (path != null) {
-                        updateDirectoryPath(path.getParentPath())
-                        if (shouldRemoveCachedMediaForPath(path) { getDoesFilePathExist(it) }) {
-                            deleteMediumWithPath(path)
-                        } else {
-                            addPathToDB(path)
-                        }
-                    }
-                }
-                sendBroadcast(Intent(ACTION_MEDIA_STORE_PATH_CHANGED).setPackage(packageName))
-            }
-        }
-    }
 
     override fun getAppIconIDs() = arrayListOf(
         R.mipmap.ic_launcher_red,
@@ -87,20 +57,10 @@ open class SimpleActivity : BaseSimpleActivity() {
         }
     }
 
-    protected fun registerFileUpdateListener() {
-        try {
-            contentResolver.registerContentObserver(Images.Media.EXTERNAL_CONTENT_URI, true, observer)
-            contentResolver.registerContentObserver(Video.Media.EXTERNAL_CONTENT_URI, true, observer)
-        } catch (ignored: Exception) {
-        }
-    }
+    /** MediaStore observation is handled by [LibraryCrawlCoordinator] while the app is in the foreground. */
+    protected fun registerFileUpdateListener() {}
 
-    protected fun unregisterFileUpdateListener() {
-        try {
-            contentResolver.unregisterContentObserver(observer)
-        } catch (ignored: Exception) {
-        }
-    }
+    protected fun unregisterFileUpdateListener() {}
 
     protected fun showAddIncludedFolderDialog(callback: () -> Unit) {
         FilePickerDialog(this, config.lastFilepickerPath, false, config.shouldShowHidden, false, true) {

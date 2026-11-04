@@ -654,7 +654,27 @@ class MediaFetcher(val context: Context) {
 
     /** A null [folder] loads every row. */
     private fun loadMetadataEntries(folder: String?) = try {
-        if (folder == null) {
+        if (context.mediaFilesDB.countActive() > 0) {
+            val rows = if (folder == null) {
+                context.mediaFilesDB.getActive()
+            } else {
+                context.mediaFilesDB.getActiveInFolder(folder)
+            }
+            rows.map { row ->
+                org.fossify.gallery.models.MediaMetadata(
+                    id = row.id?.toInt(),
+                    fullPath = row.fullPath,
+                    filename = row.filename,
+                    parentPath = row.parentPath,
+                    lastModified = row.fsMtimeMs,
+                    dateTaken = if (row.bytesDateTakenStatus == BytesDateStatus.FOUND) row.bytesDateTaken else 0L,
+                    dateTakenSource = 0,
+                    lastFixed = 0,
+                    rating = row.xmpRating,
+                    tags = row.xmpTags,
+                )
+            }
+        } else if (folder == null) {
             context.mediaMetadataDB.getAll()
         } else {
             context.mediaMetadataDB.getFromParent(folder)

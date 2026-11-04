@@ -87,8 +87,8 @@ import org.fossify.gallery.helpers.isJpeg
 import org.fossify.gallery.helpers.setExifRating
 import org.fossify.gallery.dialogs.EditXmpTagsDialog
 import org.fossify.gallery.dialogs.SetExifRatingDialog
-import org.fossify.gallery.helpers.loadXmpMetadata
 import org.fossify.gallery.helpers.normalizeXmpTags
+import org.fossify.gallery.helpers.XmpTagIndex
 import org.fossify.gallery.helpers.setXmpTags
 import org.fossify.gallery.helpers.RECYCLE_BIN
 import org.fossify.gallery.helpers.ROUNDED_CORNERS_BIG
@@ -491,7 +491,7 @@ class MediaAdapter(
         }
 
         ensureBackgroundThread {
-            val tagSets = jpegs.map { normalizeXmpTags(activity.loadXmpMetadata(it.path).tags).toSet() }
+            val tagSets = jpegs.map { normalizeXmpTags(XmpTagIndex.getTags(it.path)).toSet() }
             val onAll = tagSets.reduceOrNull { acc, tags -> acc.intersect(tags) }.orEmpty()
             val onAny = tagSets.flatten().toSet()
             val onSome = onAny - onAll
@@ -509,7 +509,7 @@ class MediaAdapter(
                         activity.handleMediaManagementPrompt {
                             ensureBackgroundThread {
                                 jpegs.forEach { medium ->
-                                    val current = normalizeXmpTags(activity.loadXmpMetadata(medium.path).tags).toMutableList()
+                                    val current = normalizeXmpTags(XmpTagIndex.getTags(medium.path)).toMutableList()
                                     removeFromAll.forEach { tag ->
                                         current.removeAll { it.equals(tag, ignoreCase = true) }
                                     }

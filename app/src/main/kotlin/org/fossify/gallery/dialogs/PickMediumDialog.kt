@@ -10,7 +10,7 @@ import org.fossify.commons.helpers.VIEW_TYPE_GRID
 import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.gallery.R
 import org.fossify.gallery.adapters.MediaAdapter
-import org.fossify.gallery.asynctasks.GetMediaAsynctask
+import org.fossify.gallery.extensions.getCachedMedia
 import org.fossify.gallery.databinding.DialogMediumPickerBinding
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.getCachedMedia
@@ -55,9 +55,9 @@ class PickMediumDialog(val activity: BaseSimpleActivity, val path: String, val c
             }
         }
 
-        GetMediaAsynctask(activity, path, false, false, false) {
-            gotMedia(it)
-        }.execute()
+        activity.getCachedMedia(path, group = false) {
+            activity.runOnUiThread { gotMedia(it) }
+        }
     }
 
     private fun showOtherFolder() {

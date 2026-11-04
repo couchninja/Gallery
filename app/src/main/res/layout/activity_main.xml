@@ -20,11 +20,18 @@
             android:text="@string/switch_to_file_search"
             android:visibility="gone" />
 
+        <include
+            android:id="@+id/crawl_progress_include"
+            layout="@layout/crawl_progress_bars"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/directories_switch_searching" />
+
         <org.fossify.commons.views.MyTextView
             android:id="@+id/directories_empty_placeholder"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_below="@+id/directories_switch_searching"
+            android:layout_below="@+id/crawl_progress_include"
             android:alpha="0.8"
             android:gravity="center_horizontal"
             android:paddingStart="@dimen/activity_margin"
@@ -51,7 +58,7 @@
             android:id="@+id/directories_fastscroller"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_below="@+id/directories_switch_searching">
+            android:layout_below="@+id/crawl_progress_include">
 
             <org.fossify.commons.views.MyRecyclerView
                 android:id="@+id/directories_grid"

@@ -31,8 +31,6 @@ import org.fossify.commons.extensions.deleteFiles
 import org.fossify.commons.extensions.getDoesFilePathExist
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getIsPathDirectory
-import org.fossify.commons.extensions.getLatestMediaByDateId
-import org.fossify.commons.extensions.getLatestMediaId
 import org.fossify.commons.extensions.adjustAlpha
 import org.fossify.commons.extensions.getProperBackgroundColor
 import org.fossify.commons.extensions.getProperPrimaryColor
@@ -65,7 +63,6 @@ import org.fossify.commons.views.MyGridLayoutManager
 import org.fossify.commons.views.MyRecyclerView
 import org.fossify.gallery.R
 import org.fossify.gallery.adapters.MediaAdapter
-import org.fossify.gallery.asynctasks.GetMediaAsynctask
 import org.fossify.gallery.databases.GalleryDatabase
 import org.fossify.gallery.databinding.ActivityMediaBinding
 import org.fossify.gallery.dialogs.ChangeGroupingDialog
@@ -88,6 +85,7 @@ import org.fossify.gallery.extensions.launchCamera
 import org.fossify.gallery.extensions.launchSettings
 import org.fossify.gallery.extensions.launchGesturePlayer
 import org.fossify.gallery.extensions.mediaDB
+import org.fossify.gallery.extensions.mediaFilesDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.openPath
 import org.fossify.gallery.extensions.restoreRecycleBinPaths
@@ -98,14 +96,13 @@ import org.fossify.gallery.extensions.updateWidgets
 import org.fossify.gallery.helpers.ACTION_MEDIA_METADATA_INDEX_UPDATED
 import org.fossify.gallery.helpers.ACTION_LIBRARY_CHANGED
 import org.fossify.gallery.helpers.ACTION_MEDIA_STORE_PATH_CHANGED
+import org.fossify.gallery.helpers.CrawlProgressUi
 import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.EXTRA_METADATA_DATES_CHANGED
 import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED
 import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED_PATH
-import org.fossify.gallery.helpers.MediaMetadataIndexer
 import org.fossify.gallery.helpers.GROUP_BY_DATE_TAKEN_DAILY
 import org.fossify.gallery.helpers.GROUP_BY_DATE_TAKEN_MONTHLY
-import org.fossify.gallery.helpers.syncMediaStoreItemsWithIdGreaterThan
 import org.fossify.gallery.helpers.DIRECTORY
 import org.fossify.gallery.helpers.GET_ANY_INTENT
 import org.fossify.gallery.helpers.GET_IMAGE_INTENT
@@ -164,7 +161,6 @@ import java.io.IOException
 class MediaActivity : SimpleActivity(), MediaOperationsListener {
     override var isSearchBarEnabled = true
     
-    private val LAST_MEDIA_CHECK_PERIOD = 3000L
 
     private var mPath = ""
     private var mIsGetImageIntent = false
@@ -177,14 +173,19 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mShowLoadingIndicator = true
     private var mWasFullscreenViewOpen = false
     private var mLastSearchedText = ""
-    private var mLatestMediaId = 0L
-    private var mLatestMediaDateId = 0L
-    private var mLastMediaHandler = Handler()
     private var mTempShowHiddenHandler = Handler()
-    private var mCurrAsyncTask: GetMediaAsynctask? = null
     private var mZoomListener: MyRecyclerView.MyZoomListener? = null
     private var mMetadataIndexReceiverRegistered = false
     private var mMediaStorePathReceiverRegistered = false
+    private var mCrawlProgressListenerRegistered = false
+    private var mWaitingForLibraryIndex = false
+
+    private val mCrawlProgressListener = LibraryCrawlCoordinator.ProgressListener { progress ->
+        if (!config.showCrawlProgress) {
+            return@ProgressListener
+        }
+        runOnUiThread { CrawlProgressUi.update(binding.crawlProgressInclude.root, progress) }
+    }
     private var mIsRefreshingFromCache = false
     private var mLoggedCachePaint = false
     private var mLoggedRescanPaint = false
@@ -217,7 +218,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     private val mMediaStorePathReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (mLoadedInitialPhotos) {
+            if (mLoadedInitialPhotos || mWaitingForLibraryIndex) {
                 scheduleLightMediaRefresh()
             }
         }
@@ -332,10 +333,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         mThumbnailGridViewsBar.attachScrollHideBehavior(binding.mediaGrid)
         mThumbnailGridViewsBar.attachFastScrollerRevealBehavior(binding.mediaGrid, binding.mediaFastscroller)
         refreshThumbnailGridViewsBar()
-
-        if (mShowAll) {
-            registerFileUpdateListener()
-        }
 
         binding.mediaEmptyTextPlaceholder2.setOnClickListener {
             showFilterMediaDialog()
@@ -455,6 +452,10 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         registerMetadataIndexReceiver()
         registerMediaStorePathReceiver()
+        if (!mCrawlProgressListenerRegistered) {
+            LibraryCrawlCoordinator.addProgressListener(mCrawlProgressListener)
+            mCrawlProgressListenerRegistered = true
+        }
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
@@ -469,14 +470,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         super.onPause()
         unregisterMetadataIndexReceiver()
         unregisterMediaStorePathReceiver()
+        if (mCrawlProgressListenerRegistered) {
+            LibraryCrawlCoordinator.removeProgressListener(mCrawlProgressListener)
+            mCrawlProgressListenerRegistered = false
+        }
         mLightRefreshHandler.removeCallbacks(mLightRefreshRunnable)
         mIsGettingMedia = false
         storeStateVariables()
-        mLastMediaHandler.removeCallbacksAndMessages(null)
-
-        if (!mMedia.isEmpty()) {
-            mCurrAsyncTask?.stopFetching()
-        }
     }
 
     override fun onStop() {
@@ -498,7 +498,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
         if (config.showAll && !isChangingConfigurations) {
             config.temporarilyShowHidden = false
-            unregisterFileUpdateListener()
             GalleryDatabase.destroyInstance()
         }
 
@@ -810,11 +809,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     private fun performLightMediaRefresh() {
         refreshMediaFromCache()
-        scheduleMetadataIndexers()
-    }
-
-    private fun scheduleMetadataIndexers() {
-        MediaMetadataIndexer.schedule(applicationContext)
     }
 
     private fun refreshMediaFromCache() {
@@ -839,6 +833,11 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                     group = false,
                 )
                 if (!isFinishing) {
+                    if (sorted.isNotEmpty() || mediaFilesDB.countActive() > 0) {
+                        mWaitingForLibraryIndex = false
+                        mLoadedInitialPhotos = true
+                        runOnUiThread { hideLoadingStatus() }
+                    }
                     gotMedia(sorted, isFromCache = true)
                 }
             } catch (_: Exception) {
@@ -846,32 +845,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 mIsRefreshingFromCache = false
             }
         }
-    }
-
-    private fun checkLastMediaChanged() {
-        if (isDestroyed || config.getFolderSorting(mediaConfigPath()) and SORT_BY_RANDOM != 0) {
-            return
-        }
-
-        mLastMediaHandler.removeCallbacksAndMessages(null)
-        mLastMediaHandler.postDelayed({
-            ensureBackgroundThread {
-                val mediaId = getLatestMediaId()
-                val mediaDateId = getLatestMediaByDateId()
-                if (mLatestMediaId != mediaId || mLatestMediaDateId != mediaDateId) {
-                    if (mediaId > mLatestMediaId) {
-                        syncMediaStoreItemsWithIdGreaterThan(mLatestMediaId)
-                    }
-                    mLatestMediaId = mediaId
-                    mLatestMediaDateId = mediaDateId
-                    runOnUiThread {
-                        scheduleLightMediaRefresh()
-                    }
-                } else {
-                    checkLastMediaChanged()
-                }
-            }
-        }, LAST_MEDIA_CHECK_PERIOD)
     }
 
     private fun showSortingDialog() {
@@ -1014,8 +987,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
 
         if (mLoadedInitialPhotos) {
-            checkLastMediaChanged()
-            scheduleMetadataIndexers()
             refreshMediaFromCache()
             return
         }
@@ -1028,17 +999,18 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             onStatus = { updateLoadingStatus(it) },
             group = false,
         ) {
-            if (it.isEmpty()) {
+            mIsGettingMedia = false
+            if (it.isEmpty() && mediaFilesDB.countActive() == 0) {
+                mWaitingForLibraryIndex = true
                 runOnUiThread {
                     showLoadingStatus(getString(R.string.loading_media_start))
                 }
             } else {
+                mWaitingForLibraryIndex = false
+                mLoadedInitialPhotos = true
                 gotMedia(it, true)
             }
-            startAsyncTask()
         }
-
-        mLoadedInitialPhotos = true
     }
 
     private fun registerMetadataIndexReceiver() {
@@ -1120,43 +1092,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         mMedia.filterIsInstance<Medium>().forEach { medium ->
             ratingByPath[medium.path]?.let { medium.exifRating = it.exifRating }
         }
-    }
-
-    private fun startAsyncTask() {
-        mCurrAsyncTask?.stopFetching()
-        mCurrAsyncTask = GetMediaAsynctask(
-            context = applicationContext,
-            mPath = mediaFetchPath(),
-            isPickImage = mIsGetImageIntent && !mIsGetVideoIntent,
-            isPickVideo = mIsGetVideoIntent && !mIsGetImageIntent,
-            showAll = mediaFetchShowAll(),
-            onStatus = { updateLoadingStatus(it) },
-            group = false,
-        ) {
-            val fetchGeneration = mMediaFetchGeneration
-            ensureBackgroundThread {
-                if (fetchGeneration != mMediaFetchGeneration) {
-                    return@ensureBackgroundThread
-                }
-                val oldMedia = mMedia.clone() as ArrayList<ThumbnailItem>
-                val newMedia = it
-                try {
-                    gotMedia(newMedia, false)
-
-                    // remove cached files that are no longer valid for whatever reason
-                    val newPaths = newMedia.mapNotNull { it as? Medium }.map { it.path }
-                    oldMedia
-                        .mapNotNull { it as? Medium }
-                        .filter { !newPaths.contains(it.path) }
-                        .forEach {
-                            mediaDB.deleteMediumPath(it.path)
-                        }
-                } catch (e: Exception) {
-                }
-            }
-        }
-
-        mCurrAsyncTask!!.execute()
     }
 
     private fun isDirEmpty(): Boolean {
@@ -1540,7 +1475,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             mThumbnailGridViewsBar.updateSelection(mCurrentThumbnailGridView)
         }
         if (recycleBinSourceChanged) {
-            mCurrAsyncTask?.stopFetching()
             mIsGettingMedia = false
             mMediaFetchGeneration++
             if (view == ThumbnailGridView.RECYCLE_BIN) {
@@ -1649,7 +1583,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     private fun gotMedia(media: ArrayList<ThumbnailItem>, isFromCache: Boolean) {
         mIsGettingMedia = false
-        checkLastMediaChanged()
         mRawMedia = media
         applyPendingRemovedMediaFilter()
         refreshStickyUnratedPathsFromRawMedia()
@@ -1682,8 +1615,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             applyThumbnailGridViewShortcutAfterMediaLoaded()
         }
 
-        mLatestMediaId = getLatestMediaId()
-        mLatestMediaDateId = getLatestMediaByDateId()
         if (!isFromCache) {
             val mediaToInsert = mRawMedia
                 .filter { it is Medium && it.deletedTS == 0L }.map { it as Medium }
