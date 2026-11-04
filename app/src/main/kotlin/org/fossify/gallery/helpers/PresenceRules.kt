@@ -29,21 +29,8 @@ object PresenceRules {
     /** A row whose filesystem state is still unknown is never deleted. */
     fun isDeletable(row: MediaFile): Boolean = row.fsState == PresenceState.ABSENT && row.msState != PresenceState.PRESENT
 
-    /**
-     * Whether a run that started at [runStart] and covered [scope] should mark a row absent: it's in scope, on a mounted
-     * volume, and the run didn't see it.
-     */
-    fun shouldMarkAbsent(
-        state: Int,
-        checkedAt: Long,
-        parentPath: String,
-        runStart: Long,
-        scope: CrawlScope,
-        isVolumeMounted: Boolean,
-    ): Boolean {
-        if (state == PresenceState.ABSENT || !isVolumeMounted || !scope.covers(parentPath)) {
-            return false
-        }
-        return checkedAt < runStart
+    /** A row the run didn't see becomes absent only if the run covered its folder and its volume is mounted. */
+    fun shouldMarkAbsent(state: Int, seen: Boolean, parentPath: String, scope: CrawlScope, isVolumeMounted: Boolean): Boolean {
+        return state != PresenceState.ABSENT && !seen && isVolumeMounted && scope.covers(parentPath)
     }
 }

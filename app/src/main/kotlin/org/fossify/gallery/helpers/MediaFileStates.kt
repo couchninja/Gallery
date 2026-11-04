@@ -16,10 +16,12 @@ object BytesDateStatus {
     const val NOT_FOUND = 2
 }
 
-/** `hidden_reason` in [org.fossify.gallery.models.MediaFile]; applied when grids read the table. */
+/**
+ * `hidden_reason` in [org.fossify.gallery.models.MediaFile], set by the crawlers from what is on disk. Excluded folders
+ * are a setting and are applied when reading, see [HiddenFilter].
+ */
 object HiddenReason {
     const val NONE = 0
     const val NOMEDIA = 1
     const val DOT_FOLDER = 2
-    const val EXCLUDED = 3
 }

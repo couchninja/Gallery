@@ -55,10 +55,10 @@ class PresenceRulesTest {
     @Test
     fun seenDuringRun_staysPresent() {
         assertFalse(
-            PresenceRules.shouldMarkAbsent(PresenceState.PRESENT, 200L, "/a", runStart = 200L, scope = CrawlScope.All, isVolumeMounted = true)
+            PresenceRules.shouldMarkAbsent(PresenceState.PRESENT, seen = true, parentPath = "/a", scope = CrawlScope.All, isVolumeMounted = true)
         )
     }
 
     private fun markAbsent(scope: CrawlScope, parent: String, mounted: Boolean = true) =
-        PresenceRules.shouldMarkAbsent(PresenceState.PRESENT, 100L, parent, runStart = 200L, scope = scope, isVolumeMounted = mounted)
+        PresenceRules.shouldMarkAbsent(PresenceState.PRESENT, seen = false, parentPath = parent, scope = scope, isVolumeMounted = mounted)
 }
