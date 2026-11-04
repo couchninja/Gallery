@@ -22,10 +22,6 @@
     <string name="force_portrait">Εξαναγκασμός σε πορτρέτο</string>
     <string name="force_landscape">Εξαναγκασμός σε τοπίο</string>
     <string name="use_default_orientation">Χρήση προεπιλογής</string>
-    <string name="fix_date_taken">Διόρθωση ημερ. λήψης</string>
-    <string name="fixing">Διορθώνεται…</string>
-    <string name="dates_fixed_successfully">Η Ημερ. διορθώθηκε με επιτυχία</string>
-    <string name="no_date_takens_found">Δεν βρέθηκαν Τιμές Ημερομηνίας όταν ελήφθησαν</string>
     <string name="share_resized">Διαμοιρασμός έκδοσης με αλλαγμένο μέγεθος</string>
     <string name="switch_to_file_search">Εναλλαγή αναζήτησης αρχείων σε όλους τους ορατούς φακέλους</string>
     <string name="set_as_default_folder">Ορισμός ως προεπιλεγμένου φακέλου</string>

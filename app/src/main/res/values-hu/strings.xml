@@ -22,10 +22,6 @@
     <string name="force_portrait">Álló mód kényszerítése</string>
     <string name="force_landscape">Fekvő mód kényszerítése</string>
     <string name="use_default_orientation">Alapértelmezett tájolás használata</string>
-    <string name="fix_date_taken">Dátum javítása</string>
-    <string name="fixing">Javítás…</string>
-    <string name="dates_fixed_successfully">Dátumok sikeresen javítva</string>
-    <string name="no_date_takens_found">Nem találhatók elkészítési dátumok</string>
     <string name="share_resized">Átméretezett verzió megosztása</string>
     <string name="switch_to_file_search">Váltás a fájlkeresésre az összes látható mappában</string>
     <string name="set_as_default_folder">Beállítás alapértelmezett mappaként</string>

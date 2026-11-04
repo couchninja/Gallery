@@ -22,10 +22,6 @@
     <string name="force_portrait">Vynútiť orientáciu na výšku</string>
     <string name="force_landscape">Vynútiť orientáciu na šírku</string>
     <string name="use_default_orientation">Použiť predvolenú orientáciu</string>
-    <string name="fix_date_taken">Opraviť dátum vytvorenia</string>
-    <string name="fixing">Opravuje sa…</string>
-    <string name="dates_fixed_successfully">Dátumy vytvorenia boli úspešne opravené</string>
-    <string name="no_date_takens_found">Nenašli sa žiadne dátumy vytvorenia</string>
     <string name="share_resized">Zdieľať verziu so zmenenou veľkosťou</string>
     <string name="switch_to_file_search">Prepnúť na vyhľadávanie súborov vo všetkých viditeľných priečinkoch</string>
     <string name="set_as_default_folder">Nastaviť ako predvolený priečinok</string>

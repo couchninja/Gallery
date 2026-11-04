@@ -137,9 +137,7 @@ object MediaMetadataIndexer {
 
                 val mediaStoreDateTaken = cursor.getLongValue(Images.Media.DATE_TAKEN)
                 val existing = cached.find(path)
-                if (!isJpeg && (MediaMetadataPending.isManualCaptureDateEntry(existing) ||
-                        CaptureTimeReader.normalizeCaptureTimeMillis(mediaStoreDateTaken) != 0L)
-                ) {
+                if (!isJpeg && CaptureTimeReader.normalizeCaptureTimeMillis(mediaStoreDateTaken) != 0L) {
                     return@queryCursor
                 }
 
@@ -181,33 +179,22 @@ object MediaMetadataIndexer {
 
         for (item in batch) {
             val existing = item.existing
-            val keepManualDate = MediaMetadataPending.isManualCaptureDateEntry(existing)
             val xmp = if (item.isJpeg) readXmpMetadataFromPath(item.path) else null
 
-            val dateTaken: Long
-            val dateTakenSource: Int
-            val lastFixed: Int
-            if (keepManualDate) {
-                dateTaken = existing!!.dateTaken
-                dateTakenSource = existing.dateTakenSource
-                lastFixed = existing.lastFixed
-            } else {
-                val resolved = CaptureTimeReader.readCaptureTimeMillis(
-                    context = context,
-                    path = item.path,
-                    filename = item.filename,
-                    mediaStoreId = item.mediaStoreId
-                )?.let { CaptureTimeReader.normalizeCaptureTimeMillis(it) } ?: 0L
-                if (resolved != 0L) {
-                    foundDates++
-                    if (resolved != previousSortDate(item)) {
-                        datesChanged = true
-                    }
+            val resolved = CaptureTimeReader.readCaptureTimeMillis(
+                context = context,
+                path = item.path,
+                filename = item.filename,
+                mediaStoreId = item.mediaStoreId
+            )?.let { CaptureTimeReader.normalizeCaptureTimeMillis(it) } ?: 0L
+            if (resolved != 0L) {
+                foundDates++
+                if (resolved != previousSortDate(item)) {
+                    datesChanged = true
                 }
-                dateTaken = resolved
-                dateTakenSource = if (resolved != 0L) DATE_TAKEN_SOURCE_INDEXED else DATE_TAKEN_SOURCE_NOT_FOUND
-                lastFixed = 0
             }
+            val dateTaken = resolved
+            val dateTakenSource = if (resolved != 0L) DATE_TAKEN_SOURCE_INDEXED else DATE_TAKEN_SOURCE_NOT_FOUND
 
             // A rating or tag write that landed while this batch was reading would be overwritten; the next run picks it up.
             if (CaptureTimeReader.fileLastModifiedMillis(item.path).let { it > 0L && it != item.lastModified }) {
@@ -229,7 +216,7 @@ object MediaMetadataIndexer {
                     lastModified = item.lastModified,
                     dateTaken = dateTaken,
                     dateTakenSource = dateTakenSource,
-                    lastFixed = lastFixed,
+                    lastFixed = 0,
                     rating = rating,
                     tags = tags
                 )

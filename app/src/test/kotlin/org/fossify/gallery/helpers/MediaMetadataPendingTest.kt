@@ -25,15 +25,6 @@ class MediaMetadataPendingTest {
     }
 
     @Test
-    fun needsCaptureDateIndex_keepsManualDate() {
-        val existing = sampleRow(lastModified = 100L).copy(
-            dateTaken = 1_600_000_000_000L,
-            dateTakenSource = DATE_TAKEN_SOURCE_MANUAL
-        )
-        assertFalse(MediaMetadataPending.needsCaptureDateIndex(true, existing, 200L, 0L))
-    }
-
-    @Test
     fun needsCaptureDateIndex_skipsWhenMediaStoreHasDate() {
         assertFalse(
             MediaMetadataPending.needsCaptureDateIndex(

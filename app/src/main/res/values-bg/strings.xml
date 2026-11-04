@@ -22,10 +22,6 @@
     <string name="force_portrait">Портрет</string>
     <string name="force_landscape">Пейзаж</string>
     <string name="use_default_orientation">Използване на основната ориентация</string>
-    <string name="fix_date_taken">Поправка на датата на заснемане</string>
-    <string name="fixing">Поправяне…</string>
-    <string name="dates_fixed_successfully">Датата е поправена</string>
-    <string name="no_date_takens_found">Липсва дата на заснемане</string>
     <string name="share_resized">Споделяне на преоразмерен вариант</string>
     <string name="switch_to_file_search">Превключване към търсене на файлове във всички видими папки</string>
     <string name="set_as_default_folder">Задаване като подразбирана папка</string>

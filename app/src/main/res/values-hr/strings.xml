@@ -22,10 +22,6 @@
     <string name="force_portrait">Prisili uspravni format</string>
     <string name="force_landscape">Prisili polegnuti format</string>
     <string name="use_default_orientation">Koristi standardni položaj</string>
-    <string name="fix_date_taken">Ispravi vrijednost datuma snimanja</string>
-    <string name="fixing">Ispravlja se…</string>
-    <string name="dates_fixed_successfully">Datumi uspješno ispravljeni</string>
-    <string name="no_date_takens_found">Nije pronađen nijedan datum snimanja</string>
     <string name="share_resized">Dijeli verziju promijenjene veličine</string>
     <string name="switch_to_file_search">Prijeđi na pretraživanje datoteka u svim vidljivim mapama</string>
     <string name="set_as_default_folder">Postavi kao standardnu mapu</string>

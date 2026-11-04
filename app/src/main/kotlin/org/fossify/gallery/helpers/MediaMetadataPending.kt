@@ -19,9 +19,6 @@ object MediaMetadataPending {
         lastModified: Long,
         mediaStoreDateTaken: Long
     ): Boolean {
-        if (isManualCaptureDateEntry(existing)) {
-            return false
-        }
         if (CaptureTimeReader.normalizeCaptureTimeMillis(mediaStoreDateTaken) != 0L) {
             return false
         }
@@ -36,14 +33,5 @@ object MediaMetadataPending {
             }
         }
         return true
-    }
-
-    fun isManualCaptureDateEntry(entry: MediaMetadata?): Boolean {
-        if (entry == null || entry.dateTakenSource != DATE_TAKEN_SOURCE_MANUAL) {
-            return false
-        }
-        return CaptureTimeReader.isPlausibleCaptureTimeMillis(
-            CaptureTimeReader.normalizeCaptureTimeMillis(entry.dateTaken)
-        )
     }
 }

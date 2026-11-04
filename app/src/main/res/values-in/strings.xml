@@ -21,10 +21,6 @@
     <string name="force_portrait">Paksa potret</string>
     <string name="force_landscape">Paksa lanskap</string>
     <string name="use_default_orientation">Gunakan orientasi bawaan</string>
-    <string name="fix_date_taken">Perbaiki Tanggal Diambil</string>
-    <string name="fixing">Memperbaiki…</string>
-    <string name="dates_fixed_successfully">Tanggal berhasil diperbaiki</string>
-    <string name="no_date_takens_found">Tidak ada nilai Tanggal Diambil yang ditemukan</string>
     <string name="share_resized">Bagikan versi yang diubah ukurannya</string>
     <string name="switch_to_file_search">Beralih ke pencarian file di semua folder yang terlihat</string>
     <string name="set_as_default_folder">Tetapkan sebagai folder default</string>

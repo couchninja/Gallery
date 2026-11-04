@@ -22,10 +22,6 @@
     <string name="force_portrait">Tving portræt</string>
     <string name="force_landscape">Tving landskab</string>
     <string name="use_default_orientation">Brug standardorientering</string>
-    <string name="fix_date_taken">Ret optagelsesdato</string>
-    <string name="fixing">Retter…</string>
-    <string name="dates_fixed_successfully">Datoer blev rettet</string>
-    <string name="no_date_takens_found">Ingen optagelsesdatoer blev fundet</string>
     <string name="share_resized">Del en skaleret version</string>
     <string name="switch_to_file_search">Skift til filsøgning på tværs af synlige mapper</string>
     <string name="set_as_default_folder">Vælg som standardmappe</string>

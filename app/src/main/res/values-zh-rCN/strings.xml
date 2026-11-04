@@ -22,10 +22,6 @@
     <string name="force_portrait">强制竖屏</string>
     <string name="force_landscape">强制横屏</string>
     <string name="use_default_orientation">使用默认画面方向</string>
-    <string name="fix_date_taken">修复拍摄日期</string>
-    <string name="fixing">正在修复…</string>
-    <string name="dates_fixed_successfully">日期修复成功</string>
-    <string name="no_date_takens_found">没有找到拍摄日期</string>
     <string name="share_resized">分享调整大小后的版本</string>
     <string name="switch_to_file_search">切换文件搜索范围到所有可见的文件夹</string>
     <string name="set_as_default_folder">设置为默认文件夹</string>

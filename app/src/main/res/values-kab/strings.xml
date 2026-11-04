@@ -10,8 +10,6 @@
     <string name="unlock_orientation">Serreḥ usekkeṛ n lewhi</string>
     <string name="change_orientation">Beddel lewhi</string>
     <string name="force_landscape_reverse">Ḥettem imeẓri s tehri (tti)</string>
-    <string name="fixing">Aseggem…</string>
-    <string name="dates_fixed_successfully">Izemaz tettwaseggem akken iwata</string>
     <string name="app_launcher_name">Tamidelt</string>
     <string name="excluded">(ur nettekki ara)</string>
     <string name="pin_folder">Senṭeḍ akaram</string>
@@ -26,8 +24,6 @@
     <string name="force_portrait">Ḥettem s teɣzi</string>
     <string name="force_landscape">Ḥettem s tehri</string>
     <string name="use_default_orientation">Seqdec lewhi amezwer</string>
-    <string name="fix_date_taken">Ṣeggem azal n uzemz yettwaṭṭfen</string>
-    <string name="no_date_takens_found">Ur yettwaf ara wazalen n uzemz yettwaṭṭfen</string>
     <string name="share_resized">Bḍu lqem yettubedel tiddi-nnes</string>
     <string name="switch_to_file_search">Uɣal ɣer unadi n ufaylu deg akk ikaramen yettbanen</string>
     <string name="set_as_default_folder">Sbadu d akaram amezwer</string>

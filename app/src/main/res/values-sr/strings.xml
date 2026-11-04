@@ -21,10 +21,6 @@
     <string name="force_portrait">Форсирај портрет</string>
     <string name="force_landscape">Форсирај пејзаж</string>
     <string name="use_default_orientation">Користи подразумевану оријентацију</string>
-    <string name="fix_date_taken">Поправи вредност за датум креирања</string>
-    <string name="fixing">Исправљам…</string>
-    <string name="dates_fixed_successfully">Датуми успешно исправљени</string>
-    <string name="no_date_takens_found">Нису пронађене вредности датума снимања</string>
     <string name="share_resized">Подели верзију са промењеном величином</string>
     <string name="switch_to_file_search">Пребаците се на претрагу датотека у свим видљивим фасциклама</string>
     <string name="set_as_default_folder">Постави као подразумевани фолдер</string>

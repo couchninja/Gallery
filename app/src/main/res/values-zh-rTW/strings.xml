@@ -22,10 +22,6 @@
     <string name="force_portrait">強制直向</string>
     <string name="force_landscape">強制橫向</string>
     <string name="use_default_orientation">使用預設方向</string>
-    <string name="fix_date_taken">修復拍攝日期</string>
-    <string name="fixing">正在修復…</string>
-    <string name="dates_fixed_successfully">日期修復完成</string>
-    <string name="no_date_takens_found">未發現拍攝日期</string>
     <string name="share_resized">共享調整尺寸後的版本</string>
     <string name="switch_to_file_search">搜尋所有可見資料夾</string>
     <string name="set_as_default_folder">設為預設資料夾</string>

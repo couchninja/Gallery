@@ -20,7 +20,6 @@
     <string name="hidden_folders">છુપાઈલા ફોલ્ડરો</string>
     <string name="show_folder_name">ફોલ્ડર ઓ નું નામ દેખાળો</string>
     <string name="force_landscape">આદિ સ્ક્રીન રાખો</string>
-    <string name="dates_fixed_successfully">તારીખ સુધારવાનું સફળ થયું</string>
     <string name="show_all">બધા ફોલ્ડર ની વસ્તુઓ દેખાડો</string>
     <string name="all_folders">બધા ફોલ્ડરો</string>
     <string name="other_folder">બીજા ફોલ્ડરો</string>
@@ -31,7 +30,6 @@
     <string name="change_orientation">સ્ક્રીન ફેરવો</string>
     <string name="force_portrait">ઉભી સ્ક્રીન રાખો</string>
     <string name="use_default_orientation">ફોન ના રીતે સ્ક્રીન ફેરવો</string>
-    <string name="fixing">સુધરે છે…</string>
     <string name="share_resized">સાઇઝ બદલેલી આવૃત્તિ શૈર કરો</string>
     <string name="reorder_by_dragging">ફોલ્ડરો નો ક્રમ એને ખેંચીને બદલો</string>
     <string name="restore_to_path">\'%s\' પર પુનઃસ્થાપિત કરી રહ્યું છે</string>

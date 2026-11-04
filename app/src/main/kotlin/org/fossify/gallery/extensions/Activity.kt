@@ -1,7 +1,6 @@
 package org.fossify.gallery.extensions
 
 import android.app.Activity
-import android.content.ContentProviderOperation
 import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Bitmap
@@ -11,12 +10,10 @@ import android.graphics.Matrix
 import android.graphics.Point
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
-import android.content.ContentUris
 import android.net.Uri
 import android.os.Environment
 import android.provider.MediaStore
 import android.provider.MediaStore.Files
-import android.provider.MediaStore.Images
 import android.provider.Settings
 import android.util.DisplayMetrics
 import androidx.appcompat.app.AppCompatActivity
@@ -45,11 +42,6 @@ import org.fossify.gallery.dialogs.AllFilesPermissionDialog
 import org.fossify.gallery.dialogs.PickDirectoryDialog
 import org.fossify.gallery.dialogs.ResizeMultipleImagesDialog
 import org.fossify.gallery.dialogs.ResizeWithPathDialog
-import org.fossify.gallery.helpers.ACTION_MEDIA_METADATA_INDEX_UPDATED
-import org.fossify.gallery.helpers.CaptureTimeReader
-import org.fossify.gallery.helpers.DATE_TAKEN_SOURCE_MANUAL
-import org.fossify.gallery.helpers.EXTRA_METADATA_DATES_CHANGED
-import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED
 import org.fossify.gallery.helpers.DIRECTORY
 import org.fossify.gallery.helpers.RECYCLE_BIN
 import org.fossify.gallery.helpers.TEMP_FOLDER_NAME
@@ -494,9 +486,7 @@ fun BaseSimpleActivity.restoreRecycleBinPaths(paths: ArrayList<String>, callback
             callback()
         }
 
-        rescanPaths(newPaths) {
-            fixDateTaken(newPaths, false)
-        }
+        rescanPaths(newPaths)
     }
 }
 
@@ -565,136 +555,6 @@ fun Activity.hasNavBar(): Boolean {
     display.getMetrics(displayMetrics)
 
     return (realDisplayMetrics.widthPixels - displayMetrics.widthPixels > 0) || (realDisplayMetrics.heightPixels - displayMetrics.heightPixels > 0)
-}
-
-private fun AppCompatActivity.resolveFixDateTakenTimestamp(
-    path: String,
-    filename: String,
-    mediaStoreId: Long
-): Long? {
-    return CaptureTimeReader.readCaptureTimeMillis(
-        context = applicationContext,
-        path = path,
-        filename = filename,
-        mediaStoreId = mediaStoreId
-    )?.let { CaptureTimeReader.normalizeCaptureTimeMillis(it).takeIf { normalized -> normalized != 0L } }
-}
-
-fun AppCompatActivity.fixDateTaken(
-    paths: ArrayList<String>,
-    showToasts: Boolean,
-    hasRescanned: Boolean = false,
-    callback: (() -> Unit)? = null
-) {
-    val BATCH_SIZE = 50
-    if (showToasts && !hasRescanned) {
-        toast(R.string.fixing)
-    }
-
-    val pathsToRescan = ArrayList<String>()
-    try {
-        var didUpdateFile = false
-        val operations = ArrayList<ContentProviderOperation>()
-
-        ensureBackgroundThread {
-            var manualDateUpdates = 0
-
-            for (path in paths) {
-                try {
-                    val filename = path.getFilenameFromPath()
-                    val mediaStoreId = getMediaStoreIdForPath(path)
-                    val timestamp = resolveFixDateTakenTimestamp(path, filename, mediaStoreId) ?: continue
-                    val updateUri = if (mediaStoreId > 0L) {
-                        ContentUris.withAppendedId(Images.Media.EXTERNAL_CONTENT_URI, mediaStoreId)
-                    } else {
-                        getFileUri(path)
-                    }
-                    val operation = ContentProviderOperation.newUpdate(updateUri).apply {
-                        if (mediaStoreId <= 0L) {
-                            val selection = "${Images.Media.DATA} = ?"
-                            val selectionArgs = arrayOf(path)
-                            withSelection(selection, selectionArgs)
-                        }
-                        withValue(Images.Media.DATE_TAKEN, timestamp)
-                    }
-                    operations.add(operation.build())
-
-                    if (operations.size % BATCH_SIZE == 0) {
-                        contentResolver.applyBatch(MediaStore.AUTHORITY, operations)
-                        operations.clear()
-                    }
-
-                    mediaDB.updateFavoriteDateTaken(path, timestamp)
-                    didUpdateFile = true
-
-                    mediaMetadataDB.upsertManualDateTaken(
-                        path = path,
-                        filename = path.getFilenameFromPath(),
-                        parentPath = path.getParentPath(),
-                        dateTaken = timestamp,
-                        dateTakenSource = DATE_TAKEN_SOURCE_MANUAL,
-                        lastFixed = (System.currentTimeMillis() / 1000).toInt()
-                    )
-                    manualDateUpdates++
-                    if (!hasRescanned && getFileDateTaken(path) == 0L) {
-                        pathsToRescan.add(path)
-                    }
-                } catch (e: Exception) {
-                    continue
-                }
-            }
-
-            if (!didUpdateFile) {
-                if (showToasts) {
-                    toast(R.string.no_date_takens_found)
-                }
-
-                runOnUiThread {
-                    callback?.invoke()
-                }
-                return@ensureBackgroundThread
-            }
-
-            if (operations.isNotEmpty()) {
-                val resultSize = contentResolver.applyBatch(MediaStore.AUTHORITY, operations).size
-                if (resultSize == 0) {
-                    didUpdateFile = false
-                }
-            }
-
-            if (hasRescanned || pathsToRescan.isEmpty()) {
-                if (manualDateUpdates > 0) {
-                    sendBroadcast(
-                        Intent(ACTION_MEDIA_METADATA_INDEX_UPDATED).setPackage(packageName).apply {
-                            putExtra(EXTRA_METADATA_DATES_CHANGED, true)
-                            putExtra(EXTRA_METADATA_XMP_CHANGED, false)
-                        }
-                    )
-                }
-
-                runOnUiThread {
-                    if (showToasts) {
-                        val message = when {
-                            manualDateUpdates > 0 -> R.string.dates_fixed_successfully
-                            didUpdateFile -> R.string.dates_fixed_successfully
-                            else -> org.fossify.commons.R.string.unknown_error_occurred
-                        }
-                        toast(message)
-                    }
-
-                    callback?.invoke()
-                }
-            } else {
-                rescanPaths(pathsToRescan) {
-                    fixDateTaken(paths, showToasts, true, callback)
-                }
-            }
-        }
-    } catch (e: Exception) {
-        if (showToasts) {
-            showErrorToast(e)
-        }
-    }
 }
 
 fun BaseSimpleActivity.saveRotatedImageToFile(oldPath: String, newPath: String, degrees: Int, showToasts: Boolean, callback: () -> Unit) {
@@ -911,7 +771,6 @@ fun BaseSimpleActivity.resizeImage(oldPath: String, newPath: String, size: Point
 }
 
 fun BaseSimpleActivity.rescanPathsAfterEdit(paths: ArrayList<String>, callback: () -> Unit) {
-    fixDateTaken(paths, false)
     rescanPaths(paths, callback)
 }
 

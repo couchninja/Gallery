@@ -22,10 +22,6 @@
     <string name="force_portrait">Chiều dọc</string>
     <string name="force_landscape">Chiều ngang</string>
     <string name="use_default_orientation">Dùng chiều mặc định</string>
-    <string name="fix_date_taken">Sửa ngày chụp</string>
-    <string name="fixing">Đang sửa…</string>
-    <string name="dates_fixed_successfully">Sửa ngày thành công</string>
-    <string name="no_date_takens_found">Không tìm thấy ngày chụp</string>
     <string name="share_resized">Chia sẻ phiên bản đã thay đổi kích thước</string>
     <string name="switch_to_file_search">Chuyển sang tìm kiếm tệp trên tất cả thư mục</string>
     <string name="set_as_default_folder">Đặt làm thư mục mặc định</string>

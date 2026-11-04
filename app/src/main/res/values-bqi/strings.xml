@@ -30,10 +30,6 @@
     <string name="force_portrait">مجبۊر کردن و عمۊدی</string>
     <string name="force_landscape">مجبۊر کردن و اوفوقی</string>
     <string name="use_default_orientation">و کار گرؽڌن راستا پؽش فرز</string>
-    <string name="fix_date_taken">رفع ویرگار شؽوات وورداری</string>
-    <string name="fixing">هونی رفع ابۊ…</string>
-    <string name="dates_fixed_successfully">ویرگارا و خۊوی رفع وابین</string>
-    <string name="no_date_takens_found">ویرگار شؽوات وورداری نجۊرست</string>
     <string name="playback_speed">ترات پشک</string>
     <string name="share_resized">یک رسۊوی نوسخه آلشت هندا داڌه وابیڌه</string>
     <string name="switch_to_file_search">آلشت و پیتینیڌن فایل منجا پوی دوبلگه یل دیاری</string>

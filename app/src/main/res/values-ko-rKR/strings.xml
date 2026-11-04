@@ -21,9 +21,6 @@
     <string name="force_portrait">세로 보기</string>
     <string name="force_landscape">가로 보기</string>
     <string name="use_default_orientation">기본 설정 사용</string>
-    <string name="fix_date_taken">찍은 날짜 값 교정</string>
-    <string name="fixing">교정 중…</string>
-    <string name="dates_fixed_successfully">교정이 완료되었습니다</string>
     <string name="share_resized">크기 변경 버전 공유</string>
     <string name="filter_media">필터 설정</string>
     <string name="images">사진</string>
@@ -229,7 +226,6 @@
     <string name="faq_1_text">먼저 기기 설정의 애플리케이션 메뉴에서 현재 기본 갤러리를 찾아 \"기본으로 설정\"과 같은 버튼을 누른 다음 \"기본 설정 삭제\"를 선택해야 합니다. 다음번에 사진이나 동영상을 열려고 할 때 앱 선택기가 표시되며, 여기서 Fossify 갤러리를 선택하여 기본 앱으로 설정할 수 있습니다.</string>
     <string name="faq_6_text">비정상적인 앨범이 표시되는 경우 발생할 수 있습니다. 이러한 앨범을 길게 누르고 제외를 선택하면 쉽게 제외할 수 있습니다. 그 다음 대화 상자에서 상위 폴더를 선택하면 다른 관련 앨범이 표시되는걸 막을 수 있습니다.</string>
     <string name="faq_12_text">파일이 어디에서 복사되어 발생한 문제일 가능성이 높습니다. 파일 섬네일을 선택하고 \"찍은 날짜 값 교정\"을 선택하면 이 문제를 해결할 수 있습니다.</string>
-    <string name="no_date_takens_found">찍은 날짜 값을 찾을 수 없습니다</string>
     <string name="faq_8_text">포함된 폴더 메뉴에 폴더를 추가한다고 해서 자동으로 제외되지는 않습니다. 설정 -&gt; 제외된 폴더 관리로 이동하여 루트 폴더 \"/\"를 제외한 다음 설정 -&gt; 포함된 폴더 관리에서 원하는 폴더를 추가하면 됩니다. 이렇게 하면 선택한 폴더만 표시되며, 제외와 포함이 모두 재귀적으로 이루어지기 때문에 폴더가 제외와 포함 모두 된 경우 화면에 표시됩니다.</string>
     <string name="faq_13_title">사진에 색상 띠가 보여요. 화질을 개선하려면 어떻게 해야 하나요?</string>
     <string name="faq_15_title">앱이 공간을 많이 차지하는 이유가 뭔가요?</string>

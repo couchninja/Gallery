@@ -38,9 +38,6 @@ interface MediumDao {
     @Query("UPDATE OR REPLACE media SET full_path = :newPath, deleted_ts = :deletedTS WHERE full_path = :oldPath COLLATE NOCASE")
     fun updateDeleted(newPath: String, deletedTS: Long, oldPath: String)
 
-    @Query("UPDATE media SET date_taken = :dateTaken WHERE full_path = :path COLLATE NOCASE")
-    fun updateFavoriteDateTaken(path: String, dateTaken: Long)
-
     @Query("DELETE FROM media WHERE deleted_ts != 0")
     fun clearRecycleBin()
 }

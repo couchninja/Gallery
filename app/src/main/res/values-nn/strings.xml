@@ -17,6 +17,4 @@
     <string name="force_portrait">Tvinga portrettmodus</string>
     <string name="force_landscape">Tvinga landskapsmodus</string>
     <string name="force_landscape_reverse">Tvinga landskapsmodus (vrengd)</string>
-    <string name="fix_date_taken">Retta dato på opptak</string>
-    <string name="fixing">Rettar…</string>
 </resources>

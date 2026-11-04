@@ -22,10 +22,6 @@
     <string name="force_portrait">Kasuta püstvaadet</string>
     <string name="force_landscape">Kasuta rõhtvaadet</string>
     <string name="use_default_orientation">Kasuta ekraani paigutuse vaikimisi seadistust</string>
-    <string name="fix_date_taken">Paranda pildistamise ajatempel</string>
-    <string name="fixing">Parandame…</string>
-    <string name="dates_fixed_successfully">Kuupäevade parandamine õnnestus</string>
-    <string name="no_date_takens_found">Pildistamise kuupäevi ei leidu</string>
     <string name="share_resized">Jaga versiooni, mille suurust sa oled muutnud</string>
     <string name="switch_to_file_search">Kasuta failiotsingus kõiki nähtavaid kaustu</string>
     <string name="set_as_default_folder">Määra vaikimisi kaustaks</string>

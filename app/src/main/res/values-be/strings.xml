@@ -51,10 +51,6 @@
     <string name="force_portrait">Сілавы партрэт</string>
     <string name="force_landscape">Сілавы пейзаж</string>
     <string name="use_default_orientation">Сістэмная</string>
-    <string name="fix_date_taken">Выправіць дату здымкі</string>
-    <string name="fixing">Выпраўленне…</string>
-    <string name="dates_fixed_successfully">Даты паспяхова выпраўлены</string>
-    <string name="no_date_takens_found">Значэнні даты ўзяцця не знойдзены</string>
     <string name="share_resized">Абагуліць версію змененага памеру</string>
     <string name="switch_to_file_search">Пераключыцеся на пошук файлаў ва ўсіх бачных папках</string>
     <string name="set_as_default_folder">Усталяваць у якасці тэчкі па змаўчанні</string>

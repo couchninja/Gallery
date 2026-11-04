@@ -21,10 +21,6 @@
     <string name="force_portrait">اجبار به عمودی</string>
     <string name="force_landscape">اجبار به افقی</string>
     <string name="use_default_orientation">استفاده از راستای پیش‌فرض</string>
-    <string name="fix_date_taken">اصلاح تاریخ عکس‌برداری</string>
-    <string name="fixing">در حال اصلاح…</string>
-    <string name="dates_fixed_successfully">تاریخ‌ها با موفقیت اصلاح شدند</string>
-    <string name="no_date_takens_found">تاریخ عکس‌برداری یافت نشد</string>
     <string name="share_resized">هم‌رسانی نسخهٔ تغییر اندازه یافته</string>
     <string name="switch_to_file_search">تغییر حالت به جستجوی فایل در تمام پوشه‌های قابل‌مشاهده</string>
     <string name="set_as_default_folder">تنظیم به عنوان پوشه‌ٔ پیش‌فرض</string>

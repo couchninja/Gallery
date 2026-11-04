@@ -21,10 +21,6 @@
     <string name="force_portrait">Forcer la vue portrait</string>
     <string name="force_landscape">Forcer la vue paysage</string>
     <string name="use_default_orientation">Utiliser l\'orientation par défaut</string>
-    <string name="fix_date_taken">Corriger les dates de prise</string>
-    <string name="fixing">Correction en cours…</string>
-    <string name="dates_fixed_successfully">Dates corrigées</string>
-    <string name="no_date_takens_found">Aucune date de prise trouvée</string>
     <string name="share_resized">Partager une version redimensionnée</string>
     <string name="switch_to_file_search">Basculer vers la recherche de fichiers</string>
     <string name="set_as_default_folder">Définir comme dossier par défaut</string>

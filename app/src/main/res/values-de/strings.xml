@@ -22,10 +22,6 @@
     <string name="force_portrait">Hochformat erzwingen</string>
     <string name="force_landscape">Querformat erzwingen</string>
     <string name="use_default_orientation">Standardausrichtung verwenden</string>
-    <string name="fix_date_taken">Aufnahmedatum korrigieren</string>
-    <string name="fixing">Korrigieren …</string>
-    <string name="dates_fixed_successfully">Datum erfolgreich korrigiert</string>
-    <string name="no_date_takens_found">Es wurden keine Werte für das Aufnahmedatum gefunden</string>
     <string name="share_resized">Eine verkleinerte Version teilen</string>
     <string name="switch_to_file_search">Zur Dateisuche in allen sichtbaren Ordnern wechseln</string>
     <string name="set_as_default_folder">Als Standardordner festlegen</string>

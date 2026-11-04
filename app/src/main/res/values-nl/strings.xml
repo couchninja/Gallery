@@ -21,10 +21,6 @@
     <string name="force_portrait">Portretmodus forceren</string>
     <string name="force_landscape">Landschapsmodus forceren</string>
     <string name="use_default_orientation">Standaardmodus gebruiken</string>
-    <string name="fix_date_taken">Opnamedatum corrigeren</string>
-    <string name="fixing">Aanpassen…</string>
-    <string name="dates_fixed_successfully">Datums succesvol aangepast</string>
-    <string name="no_date_takens_found">Geen opnamedatums gevonden</string>
     <string name="share_resized">Verkleinde versie delen</string>
     <string name="switch_to_file_search">Naar bestanden in alle zichtbare mappen zoeken</string>
     <string name="set_as_default_folder">Als standaardmap instellen</string>

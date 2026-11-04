@@ -21,10 +21,6 @@
     <string name="force_portrait">Forzar retrato</string>
     <string name="force_landscape">Forzar paisaxe</string>
     <string name="use_default_orientation">Usar a orientación predeterminada</string>
-    <string name="fix_date_taken">Arranxar o valor da Data de Captura</string>
-    <string name="fixing">Arranxando…</string>
-    <string name="dates_fixed_successfully">Datas arranxadas con éxito</string>
-    <string name="no_date_takens_found">Non se atoparon valores de Datas de Captura</string>
     <string name="share_resized">Comparte unha versión reducida</string>
     <string name="switch_to_file_search">Cambiala procura de ficheiros en todolos cartafoles visibles</string>
     <string name="set_as_default_folder">Poñer como cartafol predeterminado</string>

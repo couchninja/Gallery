@@ -23,10 +23,6 @@
     <string name="force_landscape">บังคับแนวนอน</string>
     <string name="force_landscape_reverse">บังคับแนวนอน (กลับด้าน)</string>
     <string name="use_default_orientation">ใช้การหมุนหน้าจอเริ่มต้น</string>
-    <string name="fix_date_taken">แก้ไขค่าวันที่ถ่าย</string>
-    <string name="fixing">กำลังแก้ไข…</string>
-    <string name="dates_fixed_successfully">แก้ไขวันที่สำเร็จแล้ว</string>
-    <string name="no_date_takens_found">ไม่พบค่าวันที่ถ่าย</string>
     <string name="share_resized">แชร์เวอร์ชันที่ปรับขนาดแล้ว</string>
     <string name="switch_to_file_search">สลับไปค้นหาไฟล์ในทุกโฟลเดอร์ที่มองเห็น</string>
     <string name="set_as_default_folder">ตั้งเป็นโฟลเดอร์เริ่มต้น</string>

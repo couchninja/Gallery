@@ -21,9 +21,6 @@
     <string name="force_portrait">強制直向</string>
     <string name="force_landscape">強制橫向</string>
     <string name="use_default_orientation">使用預設方向</string>
-    <string name="fix_date_taken">修復拍攝日期</string>
-    <string name="fixing">正在修復…</string>
-    <string name="dates_fixed_successfully">日期修復完成</string>
     <string name="share_resized">共享調整尺寸後的版本</string>
     <string name="filter_media">篩選媒體檔案</string>
     <string name="images">圖片</string>
@@ -164,7 +161,6 @@
     <string name="faq_15_title">這個 app 怎麼佔用了這麼多空間？</string>
     <string name="faq_15_text">應用程式快取可協助圖片載入更快，最高僅佔 250 MB。如果此應用程式佔用超過 250 MB 空間，可能是回收桶中的檔案仍在佔用空間。您可刪除回收桶中的所有檔案，或在設定中快速清除。檔案進入回收桶的 30 天後將自動刪除。</string>
     <string name="excluded">（已排除）</string>
-    <string name="no_date_takens_found">未發現拍攝日期</string>
     <string name="switch_to_file_search">將檔案搜尋目標切換成全部的可見資料夾</string>
     <string name="set_as_default_folder">設為預設資料夾</string>
     <string name="unset_as_default_folder">取消設為預設資料夾</string>

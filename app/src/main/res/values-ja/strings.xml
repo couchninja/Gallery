@@ -22,10 +22,6 @@
     <string name="force_portrait">縦で固定</string>
     <string name="force_landscape">横で固定</string>
     <string name="use_default_orientation">既定の向きを使用</string>
-    <string name="fix_date_taken">撮影日の値を修正</string>
-    <string name="fixing">修正しています…</string>
-    <string name="dates_fixed_successfully">撮影日を修正しました</string>
-    <string name="no_date_takens_found">撮影日が見つかりません</string>
     <string name="share_resized">リサイズした画像を共有</string>
     <string name="switch_to_file_search">表示されているすべてのフォルダーで検索に切り替え</string>
     <string name="set_as_default_folder">既定のフォルダーに設定</string>

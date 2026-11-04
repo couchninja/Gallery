@@ -68,10 +68,6 @@
     <string name="force_portrait">Fórsáil portráid</string>
     <string name="force_landscape">Fórsa tírdhreach</string>
     <string name="use_default_orientation">Úsáid treoshuíomh réamhshocraithe</string>
-    <string name="fixing">Ag socrú…</string>
-    <string name="dates_fixed_successfully">Dátaí socraithe go rathúil</string>
-    <string name="no_date_takens_found">Gan Dáta Aimsíodh luachanna glactha</string>
-    <string name="fix_date_taken">Deisigh Dáta Luach glactha</string>
     <string name="share_resized">Comhroinn leagan athraithe</string>
     <string name="switch_to_file_search">Athraigh go cuardach comhad i ngach fillteán infheicthe</string>
     <string name="set_as_default_folder">Socraigh mar fhillteán réamhshocraithe</string>

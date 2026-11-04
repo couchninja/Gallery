@@ -22,10 +22,6 @@
     <string name="force_portrait">Tvinga fram stående</string>
     <string name="force_landscape">Tvinga fram liggande</string>
     <string name="use_default_orientation">Använd standardorientering</string>
-    <string name="fix_date_taken">Korrigera fotodatum</string>
-    <string name="fixing">Korrigerar…</string>
-    <string name="dates_fixed_successfully">Datumen har korrigerats</string>
-    <string name="no_date_takens_found">Inga fotodatum hittades</string>
     <string name="share_resized">Dela en storleksändrad version</string>
     <string name="switch_to_file_search">Växla till filsökning i alla synliga mappar</string>
     <string name="set_as_default_folder">Använd som standardmapp</string>

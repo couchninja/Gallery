@@ -21,9 +21,6 @@
     <string name="force_portrait">Gorfodi darlun</string>
     <string name="force_landscape">Gorfodi tirlun</string>
     <string name="use_default_orientation">Defnyddio gorweddiad diofyn</string>
-    <string name="fix_date_taken">Cywiro gwerth y Dyddiad y\'i Cymerwyd</string>
-    <string name="fixing">Yn cywiro…</string>
-    <string name="dates_fixed_successfully">Dyddiadau wedi\'u cywiro\'n llwyddiannus</string>
     <string name="set_as_default_folder">Gosod fel ffolder ddiofyn</string>
     <string name="unset_as_default_folder">Dad-osod fel ffolder ddiofyn</string>
     <string name="filter_media">Hidlo cyfryngau</string>
@@ -97,7 +94,6 @@
     <string name="allow_photo_gestures">Caniatáu rheoli disgleirdeb y llun gydag ystumiau fertigol</string>
     <string name="allow_video_gestures">Caniatáu rheoli uchder sain y fideo a disgleirdeb gydag ystumiau fertigol</string>
     <string name="folder_view">Newid i\'r golwg ffolder</string>
-    <string name="no_date_takens_found">Ni chanfuwyd unrhyw werthoedd Dyddiad y\'i Cymerwyd</string>
     <string name="switch_to_file_search">Newid i chwilio ffeiliau ar draws pob ffolder weladwy</string>
     <string name="resize_multiple_images">Ailfeintio mwy nag un delwedd</string>
     <string name="resize_factor">ffactor ailfeintio</string>

@@ -255,7 +255,6 @@ const val EXTRA_METADATA_XMP_CHANGED_PATH = "extra_metadata_xmp_changed_path"
 const val ACTION_MEDIA_STORE_PATH_CHANGED = "org.fossify.gallery.action.MEDIA_STORE_PATH_CHANGED"
 
 // [MediaMetadata.dateTakenSource] values
-const val DATE_TAKEN_SOURCE_MANUAL = 0
 const val DATE_TAKEN_SOURCE_INDEXED = 1
 /** The indexer read the file and found no capture date; [MediaMetadata.dateTaken] is 0. Re-checked when last_modified changes. */
 const val DATE_TAKEN_SOURCE_NOT_FOUND = 2

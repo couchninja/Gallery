@@ -22,10 +22,6 @@
     <string name="force_portrait">Wymuś pionową</string>
     <string name="force_landscape">Wymuś poziomą</string>
     <string name="use_default_orientation">Użyj systemowej</string>
-    <string name="fix_date_taken">Napraw datę wykonania</string>
-    <string name="fixing">Naprawianie…</string>
-    <string name="dates_fixed_successfully">Daty zostały naprawione</string>
-    <string name="no_date_takens_found">Nie znaleziono dat wykonania</string>
     <string name="share_resized">Udostępnij wersję ze zmienionym rozmiarem</string>
     <string name="switch_to_file_search">Przełącz na przeszukiwanie plików we wszystkich widocznych folderach</string>
     <string name="set_as_default_folder">Ustaw jako folder domyślny</string>

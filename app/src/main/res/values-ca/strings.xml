@@ -22,10 +22,6 @@
     <string name="force_portrait">Força vertical</string>
     <string name="force_landscape">Força horitzontal</string>
     <string name="use_default_orientation">Fes servir l\'orientació predeterminada</string>
-    <string name="fix_date_taken">Corregeix el valor de la data de presa</string>
-    <string name="fixing">S\'està corregint…</string>
-    <string name="dates_fixed_successfully">Data corregida correctament</string>
-    <string name="no_date_takens_found">No s\'ha trobat cap valor de data de presa</string>
     <string name="share_resized">Comparteix una versió redimensionada</string>
     <string name="switch_to_file_search">Canvia a la cerca de fitxers per totes les carpetes visibles</string>
     <string name="set_as_default_folder">Estableix com a carpeta predeterminada</string>

@@ -21,10 +21,6 @@
     <string name="force_portrait">Forţează modul portret</string>
     <string name="force_landscape">Forţează modul peisaj</string>
     <string name="use_default_orientation">Utilizează orientarea implicită</string>
-    <string name="fix_date_taken">Fixează data creării</string>
-    <string name="fixing">Fixare…</string>
-    <string name="dates_fixed_successfully">Date stabilite cu succes</string>
-    <string name="no_date_takens_found">Nu a fost găsită nicio valoare pentru data creării</string>
     <string name="share_resized">Distribuie o versiune redimensionată</string>
     <string name="switch_to_file_search">Treceți la căutarea de fișiere în toate dosarele vizibile</string>
     <string name="set_as_default_folder">Setază ca dosar implicit</string>

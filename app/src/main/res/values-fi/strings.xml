@@ -22,10 +22,6 @@
     <string name="force_portrait">Pakota pystysuunta</string>
     <string name="force_landscape">Pakota vaakasuunta</string>
     <string name="use_default_orientation">Käytä oletuskiertoa</string>
-    <string name="fix_date_taken">Korjaa kuvanottopäivämäärät</string>
-    <string name="fixing">Korjataan…</string>
-    <string name="dates_fixed_successfully">Päivämäärät korjattu</string>
-    <string name="no_date_takens_found">Kuvanottopäivämääriä ei löytynyt</string>
     <string name="share_resized">Jaa versio, jonka kokoa on muutettu</string>
     <string name="switch_to_file_search">Vaihda tiedostohakuun kaikissa näkyvillä olevissa kansioissa</string>
     <string name="set_as_default_folder">Aseta oletushakemistoksi</string>

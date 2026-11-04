@@ -22,10 +22,6 @@
     <string name="force_portrait">Framtving portrett</string>
     <string name="force_landscape">Framtving landskap</string>
     <string name="use_default_orientation">Bruk standardorientering</string>
-    <string name="fix_date_taken">Korriger Dato tatt-verdi</string>
-    <string name="fixing">Korrigerer…</string>
-    <string name="dates_fixed_successfully">Datoer er korrigerte</string>
-    <string name="no_date_takens_found">Ingen verdier for Dato tatt er funnet</string>
     <string name="share_resized">Del versjon med endret størrelse</string>
     <string name="switch_to_file_search">Skift til filsøk i alle synlige mapper</string>
     <string name="set_as_default_folder">Sett som standardmappe</string>

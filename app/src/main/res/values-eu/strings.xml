@@ -22,10 +22,6 @@
     <string name="force_portrait">Behartu bertikala</string>
     <string name="force_landscape">Behartu horizontala</string>
     <string name="use_default_orientation">Erabili lehenetsitako orientazioa</string>
-    <string name="fix_date_taken">Konpondu ateratze-dataren balioa</string>
-    <string name="fixing">Konpontzen…</string>
-    <string name="dates_fixed_successfully">Datak ongi konpondu dira</string>
-    <string name="no_date_takens_found">Ateratze-dataren baliorik ez da aurkitu</string>
     <string name="share_resized">Partekatu tamaina aldatutako bertsioa</string>
     <string name="switch_to_file_search">Aldatu fitxategi-bilaketa ikusgai dauden karpeta guztien artean</string>
     <string name="set_as_default_folder">Ezarri lehenetsitako karpeta gisa</string>

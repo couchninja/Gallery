@@ -62,7 +62,6 @@ import org.fossify.gallery.dialogs.ResizeDialog
 import org.fossify.gallery.dialogs.SaveAsDialog
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.ensureWritablePath
-import org.fossify.gallery.extensions.fixDateTaken
 import org.fossify.gallery.extensions.getCompressionFormatFromUri
 import org.fossify.gallery.extensions.openEditor
 import org.fossify.gallery.extensions.proposeNewFilePath
@@ -1004,7 +1003,6 @@ class EditActivity : BaseCropActivity() {
     private fun scanFinalPath(path: String) {
         val paths = arrayListOf(path)
         rescanPaths(paths) {
-            fixDateTaken(paths, false)
             setResult(RESULT_OK, intent)
             toast(org.fossify.commons.R.string.file_saved)
             finish()

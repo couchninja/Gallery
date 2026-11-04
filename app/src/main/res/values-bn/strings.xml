@@ -21,10 +21,6 @@
     <string name="force_portrait">পোট্রেট ওরিয়েন্টেশন</string>
     <string name="force_landscape">অবতল ওরিয়েন্টেশন</string>
     <string name="use_default_orientation">ডিফল্ট ওরিয়েন্টেশন ব্যবহার করুন</string>
-    <string name="fix_date_taken">তারিখ ঠিক করুন</string>
-    <string name="fixing">ঠিক করা হচ্ছে…</string>
-    <string name="dates_fixed_successfully">তারিখ সফলভাবে ঠিক করা হয়েছে</string>
-    <string name="no_date_takens_found">তোলার তারিখ নেই</string>
     <string name="share_resized">পরিবর্তিত একা সংস্করণ নিন</string>
     <string name="switch_to_file_search">সব দেখা যাওয়া ফোল্ডারে ফাইল সার্চে চলে যান</string>
     <string name="set_as_default_folder">ডিফল্ট ফোল্ডার হিশেবে সেট করুন</string>

@@ -22,10 +22,6 @@
     <string name="force_portrait">افرض الاتجاه العمودي</string>
     <string name="force_landscape">افرض الاتجاه الأفقي</string>
     <string name="use_default_orientation">استخدم الاتجاه الافتراضي</string>
-    <string name="fix_date_taken">أصلح قيمة تاريخ الالتقاط</string>
-    <string name="fixing">جارٍ الإصلاح…</string>
-    <string name="dates_fixed_successfully">أُصلحت التواريخ بنجاح</string>
-    <string name="no_date_takens_found">لم يُعثر على قيم تاريخ التقاط</string>
     <string name="share_resized">شارك الصورة التي تم تغيير حجمها</string>
     <string name="switch_to_file_search">التبديل إلى البحث فى الملفات عبر كافة المجلدات المرئية</string>
     <string name="set_as_default_folder">عيِّن كمجلد افتراضي</string>

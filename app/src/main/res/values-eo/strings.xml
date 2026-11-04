@@ -16,7 +16,6 @@
     <string name="lock_orientation">Ŝlosi orientiĝon</string>
     <string name="unlock_orientation">Malŝlosi orientiĝon</string>
     <string name="change_orientation">Ŝanĝi orientiĝon</string>
-    <string name="fixing">Korektado…</string>
     <string name="images">Bildoj</string>
     <string name="videos">Filmetoj</string>
     <string name="gifs">GIF-filmetoj</string>
@@ -32,10 +31,7 @@
     <string name="force_portrait">Ĉiam uzi vertikalan orientiĝon</string>
     <string name="full_storage_permission_required">Fossify Galerio bezonas tutan atingon por montri viajn fotojn kaj filmetojn. Iru al Agordoj &gt; Permesoj &gt; Fotoj kaj filmetoj &gt; Permesi ĉion.</string>
     <string name="use_default_orientation">Uzi defaŭltan orientiĝon</string>
-    <string name="no_date_takens_found">Neniu prenodato estis trovita</string>
     <string name="force_landscape">Ĉiam uzi horizontalan orientiĝon</string>
-    <string name="fix_date_taken">Korekti prenodaton</string>
-    <string name="dates_fixed_successfully">Datoj sukcese korektitaj</string>
     <string name="share_resized">Kunhavigi regrandigitan version</string>
     <string name="exclude_folder_parent">Anstataŭe ekskluzivi patron?</string>
     <string name="no_media_with_filters">Neniu aŭdvidaĵo estis trovita kun la elektitaj filtroj.</string>

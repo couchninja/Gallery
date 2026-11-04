@@ -61,7 +61,6 @@ import org.fossify.gallery.databinding.ThumbnailSectionBinding
 import org.fossify.gallery.databinding.VideoItemGridBinding
 import org.fossify.gallery.databinding.VideoItemListBinding
 import org.fossify.gallery.extensions.config
-import org.fossify.gallery.extensions.fixDateTaken
 import org.fossify.gallery.extensions.getShortcutImage
 import org.fossify.gallery.extensions.handleMediaManagementPrompt
 import org.fossify.gallery.extensions.launchResizeImageDialog
@@ -278,7 +277,6 @@ class MediaAdapter(
         val isInRecycleBin = selectedItems.firstOrNull()?.getIsInRecycleBin() == true
         menu.apply {
             findItem(R.id.cab_rename).isVisible = !isInRecycleBin
-            findItem(R.id.cab_fix_date_taken).isVisible = !isInRecycleBin
             findItem(R.id.cab_move_to).isVisible = !isInRecycleBin
             findItem(R.id.cab_open_with).isVisible = isOneItemSelected
             findItem(R.id.cab_edit).isVisible = isOneItemSelected
@@ -317,7 +315,6 @@ class MediaAdapter(
             R.id.cab_create_shortcut -> createShortcut()
             R.id.cab_select_all -> selectAll()
             R.id.cab_open_with -> openPath()
-            R.id.cab_fix_date_taken -> fixDateTaken()
             R.id.cab_set_rating -> setExifRatingForSelection()
             R.id.cab_set_tags -> setXmpTagsForSelection()
             R.id.cab_set_as -> setAs()
@@ -626,9 +623,7 @@ class MediaAdapter(
             activity.applicationContext.rescanFolderMedia(fileDirItems.first().getParentPath())
 
             val newPaths = fileDirItems.map { "$destinationPath/${it.name}" }.toMutableList() as ArrayList<String>
-            activity.rescanPaths(newPaths) {
-                activity.fixDateTaken(newPaths, false)
-            }
+            activity.rescanPaths(newPaths)
 
             if (!isCopyOperation) {
                 listener?.refreshItems()
@@ -658,15 +653,6 @@ class MediaAdapter(
                     .build()
 
                 manager.requestPinShortcut(shortcut, null)
-            }
-        }
-    }
-
-    private fun fixDateTaken() {
-        ensureBackgroundThread {
-            activity.fixDateTaken(getSelectedPaths(), true) {
-                listener?.refreshItems()
-                finishActMode()
             }
         }
     }
