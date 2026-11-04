@@ -41,4 +41,14 @@ object ChangeDetection {
         }
         return row.fsSize != row.msSize || row.fsMtimeMs / 1000L != row.msDateModified / 1000L
     }
+
+    /**
+     * MediaStore `IS_PENDING` only counts while `DATE_EXPIRES` is in the future. A real pending insert gets an expiry
+     * (about a week out) and MediaStore deletes it if the writer never finishes. Some apps leave rows with
+     * `IS_PENDING = 1`, no expiry, and empty size/date even though the file on disk is complete. WhatsApp does this for
+     * thousands of files in its `.nomedia` folders (`Private`, `Sent`, `Stickers`), and because those folders are never
+     * rescanned the flag never clears. Trusting it would hide those files from grids and the metadata reader forever.
+     */
+    fun isActivelyPending(isPendingFlag: Boolean, dateExpiresSec: Long, nowMs: Long): Boolean =
+        isPendingFlag && dateExpiresSec * 1000L > nowMs
 }

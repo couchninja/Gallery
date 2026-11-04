@@ -107,6 +107,9 @@ interface MediaFileDao {
     @Query("SELECT COUNT(*) FROM media_files WHERE metadata_dirty = 1 AND ms_is_pending = 0 AND fs_state != 2")
     fun countDirty(): Int
 
+    @Query("SELECT COUNT(*) FROM media_files WHERE ms_is_pending = 1 AND deleted_ts = 0")
+    fun countPending(): Int
+
     @Query("SELECT full_path, xmp_tags FROM media_files WHERE xmp_tags != ''")
     fun getTaggedPathsAndTags(): List<TaggedPathRow>
 

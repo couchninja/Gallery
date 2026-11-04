@@ -78,11 +78,15 @@ class MediaStoreCrawler(private val context: Context) {
             return listOf(VolumePlan(null, Files.getContentUri("external"), true, 0L, "", 0L))
         }
 
+        // Finishing a pending write may not bump GENERATION_MODIFIED in a way a delta query sees, and rows stored before
+        // the DATE_EXPIRES rule need one rewrite, so a stored pending row forces a full pass.
+        val hasStoredPending = dao.countPending() > 0
         return MediaStore.getExternalVolumeNames(context).map { volume ->
             val stored = context.mediaStoreSyncDB.get(volume)
             val version = MediaStore.getVersion(context, volume)
             val generation = MediaStore.getGeneration(context, volume)
-            val isFull = scope != CrawlScope.All || !deltaAllowed || GenerationTracking.needsFullPass(stored, version, generation)
+            val isFull = scope != CrawlScope.All || !deltaAllowed || hasStoredPending ||
+                GenerationTracking.needsFullPass(stored, version, generation)
             VolumePlan(volume, Files.getContentUri(volume), isFull, stored?.generation ?: 0L, version, generation)
         }
     }
@@ -97,7 +101,9 @@ class MediaStoreCrawler(private val context: Context) {
             MediaColumns.DURATION,
         )
         if (isRPlus()) {
-            projection.addAll(listOf(MediaColumns.GENERATION_MODIFIED, MediaColumns.IS_PENDING, MediaColumns.IS_TRASHED))
+            projection.addAll(
+                listOf(MediaColumns.GENERATION_MODIFIED, MediaColumns.IS_PENDING, MediaColumns.DATE_EXPIRES, MediaColumns.IS_TRASHED)
+            )
         }
 
         val selection = StringBuilder("${MediaColumns.DATA} IS NOT NULL")
@@ -121,7 +127,9 @@ class MediaStoreCrawler(private val context: Context) {
             val duration = cursor.getColumnIndexOrThrow(MediaColumns.DURATION)
             val generation = if (isRPlus()) cursor.getColumnIndexOrThrow(MediaColumns.GENERATION_MODIFIED) else -1
             val pending = if (isRPlus()) cursor.getColumnIndexOrThrow(MediaColumns.IS_PENDING) else -1
+            val expires = if (isRPlus()) cursor.getColumnIndexOrThrow(MediaColumns.DATE_EXPIRES) else -1
             val trashed = if (isRPlus()) cursor.getColumnIndexOrThrow(MediaColumns.IS_TRASHED) else -1
+            val now = System.currentTimeMillis()
             while (cursor.moveToNext()) {
                 val path = PathNormalizer.normalize(cursor.getString(data) ?: continue)
                 if (MediaTypes.typeOf(path) == null) {
@@ -139,7 +147,11 @@ class MediaStoreCrawler(private val context: Context) {
                         dateTaken = cursor.getLongOrZero(taken),
                         durationMs = cursor.getLongOrZero(duration),
                         generationModified = if (generation >= 0) cursor.getLong(generation) else 0L,
-                        isPending = pending >= 0 && cursor.getInt(pending) != 0,
+                        isPending = pending >= 0 && ChangeDetection.isActivelyPending(
+                            isPendingFlag = cursor.getInt(pending) != 0,
+                            dateExpiresSec = cursor.getLongOrZero(expires),
+                            nowMs = now,
+                        ),
                         isTrashed = trashed >= 0 && cursor.getInt(trashed) != 0,
                     )
                 )

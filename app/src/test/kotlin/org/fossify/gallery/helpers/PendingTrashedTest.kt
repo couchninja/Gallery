@@ -22,6 +22,15 @@ class PendingTrashedTest {
     }
 
     @Test
+    fun pending_requiresFutureExpiry() {
+        val now = 1_800_000_000_000L
+        assertTrue(ChangeDetection.isActivelyPending(true, now / 1000L + 3600, now))
+        assertFalse(ChangeDetection.isActivelyPending(true, 0L, now))
+        assertFalse(ChangeDetection.isActivelyPending(true, now / 1000L - 3600, now))
+        assertFalse(ChangeDetection.isActivelyPending(false, now / 1000L + 3600, now))
+    }
+
+    @Test
     fun grids_hidePendingAndTrashed() {
         assertFalse(PresenceRules.isVisible(row().copy(msIsPending = true)))
         assertFalse(PresenceRules.isVisible(row().copy(msIsTrashed = true)))
