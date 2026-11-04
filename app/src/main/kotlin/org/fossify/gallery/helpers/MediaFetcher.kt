@@ -1,15 +1,6 @@
 package org.fossify.gallery.helpers
 
-import android.content.ContentResolver
 import android.content.Context
-import android.database.Cursor
-import android.net.Uri
-import android.os.Bundle
-import android.os.Environment
-import android.provider.BaseColumns
-import android.provider.MediaStore
-import android.provider.MediaStore.Files
-import android.provider.MediaStore.Images
 import android.text.format.DateFormat
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
@@ -18,7 +9,6 @@ import org.fossify.gallery.extensions.*
 import org.fossify.gallery.models.Medium
 import org.fossify.gallery.models.ThumbnailItem
 import org.fossify.gallery.models.ThumbnailSection
-import java.io.File
 import java.util.Calendar
 import java.util.Locale
 
@@ -31,59 +21,16 @@ class MediaFetcher(val context: Context) {
     var shouldStop = false
 
 
-    /** One `media_metadata` read for both maps; the MediaStore date query only runs when [includeDates] is set. */
-    fun getFolderMetadataCache(folder: String, includeDates: Boolean = true): MetadataCache {
-        val dateTakens = HashMap<String, Long>()
-        if (includeDates) {
-            val projection = arrayOf(Images.Media.DATA, Images.Media.DATE_TAKEN)
-            val uri = Files.getContentUri("external")
-            val selection = "${Images.Media.DATA} LIKE ? AND ${Images.Media.DATA} NOT LIKE ?"
-            val selectionArgs = arrayOf("$folder/%", "$folder/%/%")
-            context.queryCursor(uri, projection, selection, selectionArgs) { cursor ->
-                try {
-                    val dateTaken = CaptureTimeReader.normalizeCaptureTimeMillis(
-                        cursor.getLongValue(Images.Media.DATE_TAKEN)
-                    )
-                    if (dateTaken != 0L) {
-                        val path = cursor.getStringValue(Images.Media.DATA) ?: return@queryCursor
-                        dateTakens[path] = dateTaken
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        }
-        return mergeMetadataEntries(loadMetadataEntries(folder), dateTakens, includeDates)
-    }
+    /** Ratings and capture dates from indexed [org.fossify.gallery.models.MediaFile] rows only. */
+    fun getFolderMetadataCache(folder: String, includeDates: Boolean = true): MetadataCache =
+        mergeMetadataEntries(loadMetadataEntries(folder), includeDates)
 
-    fun getAllMetadataCache(includeDates: Boolean = true): MetadataCache {
-        val dateTakens = HashMap<String, Long>()
-        val projection = arrayOf(Images.Media.DATA, Images.Media.DATE_TAKEN)
-        val uri = Files.getContentUri("external")
-        if (includeDates) try {
-            context.queryCursor(uri, projection) { cursor ->
-                try {
-                    val dateTaken = CaptureTimeReader.normalizeCaptureTimeMillis(
-                        cursor.getLongValue(Images.Media.DATE_TAKEN)
-                    )
-                    if (dateTaken != 0L) {
-                        val path = cursor.getStringValue(Images.Media.DATA)
-                        dateTakens[path] = dateTaken
-                    }
-                } catch (_: Exception) {
-                }
-            }
-        } catch (_: Exception) {
-        }
-        return mergeMetadataEntries(loadMetadataEntries(null), dateTakens, includeDates)
-    }
-
-    fun getFolderDateTakens(folder: String): HashMap<String, Long> = getFolderMetadataCache(folder).dateTakens
+    fun getAllMetadataCache(includeDates: Boolean = true): MetadataCache =
+        mergeMetadataEntries(loadMetadataEntries(null), includeDates)
 
     fun getFolderExifRatings(folder: String): HashMap<String, Int> = getFolderMetadataCache(folder, includeDates = false).exifRatings
 
     fun getExifRatings(): HashMap<String, Int> = getAllMetadataCache(includeDates = false).exifRatings
-
-    fun getDateTakens(): HashMap<String, Long> = getAllMetadataCache().dateTakens
 
     /** A null [folder] loads every row. */
     private fun loadMetadataEntries(folder: String?) = try {
@@ -116,9 +63,9 @@ class MediaFetcher(val context: Context) {
 
     private fun mergeMetadataEntries(
         entries: List<org.fossify.gallery.models.MediaMetadata>,
-        dateTakens: HashMap<String, Long>,
-        includeDates: Boolean
+        includeDates: Boolean,
     ): MetadataCache {
+        val dateTakens = HashMap<String, Long>()
         val exifRatings = HashMap<String, Int>()
         entries.forEach { entry ->
             if (includeDates) {
@@ -130,82 +77,6 @@ class MediaFetcher(val context: Context) {
             exifRatings[entry.fullPath] = entry.rating.coerceIn(0, 5)
         }
         return MetadataCache(dateTakens, exifRatings)
-    }
-
-    fun getFolderLastModifieds(folder: String): HashMap<String, Long> {
-        val lastModifieds = HashMap<String, Long>()
-        val projection = arrayOf(
-            Images.Media.DISPLAY_NAME,
-            Images.Media.DATE_MODIFIED
-        )
-
-        val uri = Files.getContentUri("external")
-        val selection = "${Images.Media.DATA} LIKE ? AND ${Images.Media.DATA} NOT LIKE ?"
-        val selectionArgs = arrayOf("$folder/%", "$folder/%/%")
-
-        context.queryCursor(uri, projection, selection, selectionArgs) { cursor ->
-            try {
-                val lastModified = cursor.getLongValue(Images.Media.DATE_MODIFIED) * 1000
-                if (lastModified != 0L) {
-                    val name = cursor.getStringValue(Images.Media.DISPLAY_NAME)
-                    lastModifieds["$folder/$name"] = lastModified
-                }
-            } catch (e: Exception) {
-            }
-        }
-
-        return lastModifieds
-    }
-
-    fun getLastModifieds(): HashMap<String, Long> {
-        val lastModifieds = HashMap<String, Long>()
-        val projection = arrayOf(
-            Images.Media.DATA,
-            Images.Media.DATE_MODIFIED
-        )
-
-        val uri = Files.getContentUri("external")
-
-        try {
-            context.queryCursor(uri, projection) { cursor ->
-                try {
-                    val lastModified = cursor.getLongValue(Images.Media.DATE_MODIFIED) * 1000
-                    if (lastModified != 0L) {
-                        val path = cursor.getStringValue(Images.Media.DATA)
-                        lastModifieds[path] = lastModified
-                    }
-                } catch (e: Exception) {
-                }
-            }
-        } catch (e: Exception) {
-        }
-
-        return lastModifieds
-    }
-
-    private fun getFolderSizes(folder: String): HashMap<String, Long> {
-        val sizes = HashMap<String, Long>()
-        val projection = arrayOf(
-            Images.Media.DISPLAY_NAME,
-            Images.Media.SIZE
-        )
-
-        val uri = Files.getContentUri("external")
-        val selection = "${Images.Media.DATA} LIKE ? AND ${Images.Media.DATA} NOT LIKE ?"
-        val selectionArgs = arrayOf("$folder/%", "$folder/%/%")
-
-        context.queryCursor(uri, projection, selection, selectionArgs) { cursor ->
-            try {
-                val size = cursor.getLongValue(Images.Media.SIZE)
-                if (size != 0L) {
-                    val name = cursor.getStringValue(Images.Media.DISPLAY_NAME)
-                    sizes["$folder/$name"] = size
-                }
-            } catch (e: Exception) {
-            }
-        }
-
-        return sizes
     }
 
     fun sortMedia(media: ArrayList<Medium>, sorting: Int) {
