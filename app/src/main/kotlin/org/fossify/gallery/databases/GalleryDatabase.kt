@@ -9,7 +9,18 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import org.fossify.gallery.interfaces.*
 import org.fossify.gallery.models.*
 
-@Database(entities = [Directory::class, Medium::class, Widget::class, MediaMetadata::class], version = 15)
+@Database(
+    entities = [
+        Directory::class,
+        Medium::class,
+        Widget::class,
+        MediaMetadata::class,
+        MediaFile::class,
+        MediaStoreSyncState::class,
+    ],
+    version = 16,
+    exportSchema = true,
+)
 abstract class GalleryDatabase : RoomDatabase() {
 
     abstract fun DirectoryDao(): DirectoryDao
@@ -20,6 +31,10 @@ abstract class GalleryDatabase : RoomDatabase() {
 
     abstract fun MediaMetadataDao(): MediaMetadataDao
 
+    abstract fun MediaFileDao(): MediaFileDao
+
+    abstract fun MediaStoreSyncDao(): MediaStoreSyncDao
+
     companion object {
         private var db: GalleryDatabase? = null
 
@@ -29,17 +44,7 @@ abstract class GalleryDatabase : RoomDatabase() {
                     if (db == null) {
                         db = Room.databaseBuilder(context.applicationContext, GalleryDatabase::class.java, "gallery.db")
                             .fallbackToDestructiveMigration()
-                            .addMigrations(MIGRATION_4_5)
-                            .addMigrations(MIGRATION_5_6)
-                            .addMigrations(MIGRATION_6_7)
-                            .addMigrations(MIGRATION_7_8)
-                            .addMigrations(MIGRATION_8_9)
-                            .addMigrations(MIGRATION_9_10)
-                            .addMigrations(MIGRATION_10_11)
-                            .addMigrations(MIGRATION_11_12)
-                            .addMigrations(MIGRATION_12_13)
-                            .addMigrations(MIGRATION_13_14)
-                            .addMigrations(MIGRATION_14_15)
+                            .addMigrations(RebuildMigration(14), RebuildMigration(15))
                             .build()
                     }
                 }
@@ -54,162 +59,63 @@ abstract class GalleryDatabase : RoomDatabase() {
             db = null
         }
 
-        private val MIGRATION_4_5 = object : Migration(4, 5) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE media ADD COLUMN video_duration INTEGER default 0 NOT NULL")
+        /**
+         * Everything except `widgets` is a cache of what is on disk, so upgrades drop those tables and the crawlers refill
+         * them. The statements match the exported schema in `app/schemas`.
+         */
+        private class RebuildMigration(from: Int) : Migration(from, DATABASE_VERSION) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                val tables = ArrayList<String>()
+                val keep = "'widgets', 'android_metadata', 'room_master_table'"
+                db.query("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ($keep)")
+                    .use { cursor ->
+                        while (cursor.moveToNext()) {
+                            tables.add(cursor.getString(0))
+                        }
+                    }
+                tables.forEach { db.execSQL("DROP TABLE IF EXISTS `$it`") }
+                REBUILD_STATEMENTS.forEach { db.execSQL(it) }
             }
         }
 
-        private val MIGRATION_5_6 = object : Migration(5, 6) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("CREATE TABLE IF NOT EXISTS `widgets` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `widget_id` INTEGER NOT NULL, `folder_path` TEXT NOT NULL)")
-                database.execSQL("CREATE UNIQUE INDEX `index_widgets_widget_id` ON `widgets` (`widget_id`)")
-            }
-        }
+        private const val DATABASE_VERSION = 16
 
-        private val MIGRATION_6_7 = object : Migration(6, 7) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("CREATE TABLE IF NOT EXISTS `date_takens` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `full_path` TEXT NOT NULL, `filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL, `date_taken` INTEGER NOT NULL, `last_fixed` INTEGER NOT NULL)")
-                database.execSQL("CREATE TABLE IF NOT EXISTS `favorites` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `full_path` TEXT NOT NULL, `filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL)")
-
-                database.execSQL("CREATE UNIQUE INDEX `index_date_takens_full_path` ON `date_takens` (`full_path`)")
-                database.execSQL("CREATE UNIQUE INDEX `index_favorites_full_path` ON `favorites` (`full_path`)")
-            }
-        }
-
-        private val MIGRATION_7_8 = object : Migration(7, 8) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE directories ADD COLUMN sort_value TEXT default '' NOT NULL")
-            }
-        }
-
-        private val MIGRATION_8_9 = object : Migration(8, 9) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE date_takens ADD COLUMN last_modified INTEGER default 0 NOT NULL")
-            }
-        }
-
-        private val MIGRATION_9_10 = object : Migration(9, 10) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE media ADD COLUMN media_store_id INTEGER default 0 NOT NULL")
-            }
-        }
-
-        private val MIGRATION_10_11 = object : Migration(10, 11) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `exif_ratings` (" +
-                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                        "`full_path` TEXT NOT NULL, " +
-                        "`filename` TEXT NOT NULL, " +
-                        "`parent_path` TEXT NOT NULL, " +
-                        "`rating` INTEGER NOT NULL, " +
-                        "`last_modified` INTEGER NOT NULL)"
-                )
-                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_exif_ratings_full_path` ON `exif_ratings` (`full_path`)")
-            }
-        }
-
-        // last_modified = 0 forces the indexer to re-read every JPEG so tags get filled in.
-        private val MIGRATION_11_12 = object : Migration(11, 12) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `xmp_metadata` (" +
-                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                        "`full_path` TEXT NOT NULL, " +
-                        "`filename` TEXT NOT NULL, " +
-                        "`parent_path` TEXT NOT NULL, " +
-                        "`rating` INTEGER NOT NULL, " +
-                        "`tags` TEXT NOT NULL, " +
-                        "`last_modified` INTEGER NOT NULL)"
-                )
-                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_xmp_metadata_full_path` ON `xmp_metadata` (`full_path`)")
-                database.execSQL(
-                    "INSERT OR REPLACE INTO `xmp_metadata` (`full_path`, `filename`, `parent_path`, `rating`, `tags`, `last_modified`) " +
-                        "SELECT `full_path`, `filename`, `parent_path`, `rating`, '', 0 FROM `exif_ratings`"
-                )
-                database.execSQL("DROP TABLE IF EXISTS `exif_ratings`")
-            }
-        }
-
-        // Before this version the indexer marked its rows with last_fixed = 0; manual fixes stored a timestamp.
-        private val MIGRATION_12_13 = object : Migration(12, 13) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("ALTER TABLE date_takens ADD COLUMN source INTEGER default 0 NOT NULL")
-                database.execSQL("UPDATE date_takens SET source = 1 WHERE last_fixed = 0")
-            }
-        }
-
-        // XMP rows start with date_taken_source = 3 (pending) so the indexer reads their EXIF date once. JPEG rows that only had a
-        // date get last_modified = 0 so their XMP is read; the indexer keeps manual dates.
-        private val MIGRATION_13_14 = object : Migration(13, 14) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `media_metadata` (" +
-                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                        "`full_path` TEXT NOT NULL, " +
-                        "`filename` TEXT NOT NULL, " +
-                        "`parent_path` TEXT NOT NULL, " +
-                        "`last_modified` INTEGER NOT NULL, " +
-                        "`date_taken` INTEGER NOT NULL, " +
-                        "`date_taken_source` INTEGER NOT NULL, " +
-                        "`last_fixed` INTEGER NOT NULL, " +
-                        "`rating` INTEGER NOT NULL, " +
-                        "`tags` TEXT NOT NULL)"
-                )
-                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_media_metadata_full_path` ON `media_metadata` (`full_path`)")
-                database.execSQL(
-                    "INSERT INTO `media_metadata` (`full_path`, `filename`, `parent_path`, `last_modified`, `date_taken`, `date_taken_source`, `last_fixed`, `rating`, `tags`) " +
-                        "SELECT `full_path`, `filename`, `parent_path`, `last_modified`, 0, 3, 0, `rating`, `tags` FROM `xmp_metadata`"
-                )
-                database.execSQL(
-                    "UPDATE `media_metadata` SET " +
-                        "`date_taken` = (SELECT d.`date_taken` FROM `date_takens` d WHERE d.`full_path` = `media_metadata`.`full_path`), " +
-                        "`date_taken_source` = (SELECT d.`source` FROM `date_takens` d WHERE d.`full_path` = `media_metadata`.`full_path`), " +
-                        "`last_fixed` = (SELECT d.`last_fixed` FROM `date_takens` d WHERE d.`full_path` = `media_metadata`.`full_path`) " +
-                        "WHERE EXISTS (SELECT 1 FROM `date_takens` d WHERE d.`full_path` = `media_metadata`.`full_path`)"
-                )
-                database.execSQL(
-                    "INSERT INTO `media_metadata` (`full_path`, `filename`, `parent_path`, `last_modified`, `date_taken`, `date_taken_source`, `last_fixed`, `rating`, `tags`) " +
-                        "SELECT d.`full_path`, d.`filename`, d.`parent_path`, " +
-                        "CASE WHEN LOWER(d.`full_path`) LIKE '%.jpg' OR LOWER(d.`full_path`) LIKE '%.jpeg' THEN 0 ELSE d.`last_modified` END, " +
-                        "d.`date_taken`, d.`source`, d.`last_fixed`, 0, '' " +
-                        "FROM `date_takens` d WHERE NOT EXISTS (" +
-                        "SELECT 1 FROM `media_metadata` m WHERE m.`full_path` = d.`full_path`)"
-                )
-                database.execSQL("DROP TABLE IF EXISTS `date_takens`")
-                database.execSQL("DROP TABLE IF EXISTS `xmp_metadata`")
-            }
-        }
-
-        // Drops the legacy favorites feature; recycle bin rows in `media` are copied over.
-        private val MIGRATION_14_15 = object : Migration(14, 15) {
-            override fun migrate(database: SupportSQLiteDatabase) {
-                database.execSQL("DROP TABLE IF EXISTS `favorites`")
-                database.execSQL(
-                    "CREATE TABLE IF NOT EXISTS `media_new` (" +
-                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                        "`filename` TEXT NOT NULL, " +
-                        "`full_path` TEXT NOT NULL, " +
-                        "`parent_path` TEXT NOT NULL, " +
-                        "`last_modified` INTEGER NOT NULL, " +
-                        "`date_taken` INTEGER NOT NULL, " +
-                        "`size` INTEGER NOT NULL, " +
-                        "`type` INTEGER NOT NULL, " +
-                        "`video_duration` INTEGER NOT NULL, " +
-                        "`deleted_ts` INTEGER NOT NULL, " +
-                        "`media_store_id` INTEGER NOT NULL)"
-                )
-                database.execSQL(
-                    "INSERT INTO `media_new` (`id`, `filename`, `full_path`, `parent_path`, `last_modified`, `date_taken`, `size`, `type`, " +
-                        "`video_duration`, `deleted_ts`, `media_store_id`) " +
-                        "SELECT `id`, `filename`, `full_path`, `parent_path`, `last_modified`, `date_taken`, `size`, `type`, " +
-                        "`video_duration`, `deleted_ts`, `media_store_id` FROM `media`"
-                )
-                database.execSQL("DROP TABLE `media`")
-                database.execSQL("ALTER TABLE `media_new` RENAME TO `media`")
-                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_media_full_path` ON `media` (`full_path`)")
-            }
-        }
+        private val REBUILD_STATEMENTS = listOf(
+            "CREATE TABLE IF NOT EXISTS `directories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `path` TEXT NOT NULL, " +
+                "`thumbnail` TEXT NOT NULL, `filename` TEXT NOT NULL, `media_count` INTEGER NOT NULL, " +
+                "`last_modified` INTEGER NOT NULL, `date_taken` INTEGER NOT NULL, `size` INTEGER NOT NULL, " +
+                "`location` INTEGER NOT NULL, `media_types` INTEGER NOT NULL, `sort_value` TEXT NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_directories_path` ON `directories` (`path`)",
+            "CREATE TABLE IF NOT EXISTS `media` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `filename` TEXT NOT NULL, " +
+                "`full_path` TEXT NOT NULL, `parent_path` TEXT NOT NULL, `last_modified` INTEGER NOT NULL, " +
+                "`date_taken` INTEGER NOT NULL, `size` INTEGER NOT NULL, `type` INTEGER NOT NULL, " +
+                "`video_duration` INTEGER NOT NULL, `deleted_ts` INTEGER NOT NULL, `media_store_id` INTEGER NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_media_full_path` ON `media` (`full_path`)",
+            "CREATE TABLE IF NOT EXISTS `media_metadata` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                "`full_path` TEXT NOT NULL, `filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL, " +
+                "`last_modified` INTEGER NOT NULL, `date_taken` INTEGER NOT NULL, `date_taken_source` INTEGER NOT NULL, " +
+                "`last_fixed` INTEGER NOT NULL, `rating` INTEGER NOT NULL, `tags` TEXT NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_media_metadata_full_path` ON `media_metadata` (`full_path`)",
+            "CREATE TABLE IF NOT EXISTS `media_files` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `full_path` TEXT NOT NULL, " +
+                "`filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL, `type` INTEGER NOT NULL, " +
+                "`deleted_ts` INTEGER NOT NULL, `original_path` TEXT NOT NULL, `hidden_reason` INTEGER NOT NULL, " +
+                "`ms_id` INTEGER NOT NULL, `ms_size` INTEGER NOT NULL, `ms_date_modified` INTEGER NOT NULL, " +
+                "`ms_date_taken` INTEGER NOT NULL, `ms_generation_modified` INTEGER NOT NULL, `ms_duration` INTEGER NOT NULL, " +
+                "`ms_is_pending` INTEGER NOT NULL, `ms_is_trashed` INTEGER NOT NULL, `ms_state` INTEGER NOT NULL, " +
+                "`ms_checked_at` INTEGER NOT NULL, `fs_size` INTEGER NOT NULL, `fs_mtime_ms` INTEGER NOT NULL, " +
+                "`fs_ctime_ms` INTEGER NOT NULL, `fs_inode` INTEGER NOT NULL, `fs_state` INTEGER NOT NULL, " +
+                "`fs_checked_at` INTEGER NOT NULL, `bytes_date_taken` INTEGER NOT NULL, " +
+                "`bytes_date_taken_status` INTEGER NOT NULL, `xmp_rating` INTEGER NOT NULL, `xmp_tags` TEXT NOT NULL, " +
+                "`bytes_video_duration` INTEGER NOT NULL, `bytes_read_size` INTEGER NOT NULL, " +
+                "`bytes_read_mtime_ms` INTEGER NOT NULL, `bytes_read_ctime_ms` INTEGER NOT NULL, " +
+                "`bytes_read_inode` INTEGER NOT NULL, `filename_date_taken` INTEGER NOT NULL, " +
+                "`metadata_dirty` INTEGER NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS `index_media_files_full_path` ON `media_files` (`full_path`)",
+            "CREATE INDEX IF NOT EXISTS `index_media_files_parent_path_deleted_ts` ON `media_files` (`parent_path`, " +
+                "`deleted_ts`)",
+            "CREATE INDEX IF NOT EXISTS `index_media_files_metadata_dirty` ON `media_files` (`metadata_dirty`)",
+            "CREATE TABLE IF NOT EXISTS `media_store_sync` (`volume_name` TEXT NOT NULL, `version` TEXT NOT NULL, " +
+                "`generation` INTEGER NOT NULL, PRIMARY KEY(`volume_name`))",
+        )
     }
 }

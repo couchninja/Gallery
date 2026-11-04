@@ -151,6 +151,10 @@ detekt {
     allRules = false
 }
 
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(libs.fossify.commons)
     implementation(libs.androidx.print)

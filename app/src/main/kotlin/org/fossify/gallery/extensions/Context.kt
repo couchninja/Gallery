@@ -110,6 +110,8 @@ import org.fossify.gallery.helpers.TYPE_RAWS
 import org.fossify.gallery.helpers.TYPE_SVGS
 import org.fossify.gallery.helpers.TYPE_VIDEOS
 import org.fossify.gallery.interfaces.MediaMetadataDao
+import org.fossify.gallery.interfaces.MediaFileDao
+import org.fossify.gallery.interfaces.MediaStoreSyncDao
 import org.fossify.gallery.interfaces.DirectoryDao
 import org.fossify.gallery.interfaces.MediumDao
 import org.fossify.gallery.interfaces.WidgetsDao
@@ -145,6 +147,12 @@ val Context.directoryDB: DirectoryDao
 
 val Context.mediaMetadataDB: MediaMetadataDao
     get() = GalleryDatabase.getInstance(applicationContext).MediaMetadataDao()
+
+val Context.mediaFilesDB: MediaFileDao
+    get() = GalleryDatabase.getInstance(applicationContext).MediaFileDao()
+
+val Context.mediaStoreSyncDB: MediaStoreSyncDao
+    get() = GalleryDatabase.getInstance(applicationContext).MediaStoreSyncDao()
 
 val Context.recycleBin: File get() = filesDir
 
