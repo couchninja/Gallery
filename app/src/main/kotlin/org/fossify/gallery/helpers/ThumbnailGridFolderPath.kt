@@ -11,12 +11,14 @@ fun ArrayList<ThumbnailItem>.withFolderPathHeader(
     showAll: Boolean,
     path: String,
     humanizedPath: String,
+    scrollHeaderTitle: String? = null,
 ): ArrayList<ThumbnailItem> {
-    if (!shouldShowFolderPathInGrid(showAll, path)) {
-        return this
-    }
+    val tagTitle = scrollHeaderTitle?.takeIf { it.isNotEmpty() }
+    val folderTitle = humanizedPath.takeIf { shouldShowFolderPathInGrid(showAll, path) }
+    val title = tagTitle ?: folderTitle ?: return this
+    val copyText = tagTitle ?: path
     return ArrayList<ThumbnailItem>(size + 1).apply {
-        add(ThumbnailFolderPath(humanizedPath, path))
+        add(ThumbnailFolderPath(title, copyText))
         addAll(this@withFolderPathHeader)
     }
 }

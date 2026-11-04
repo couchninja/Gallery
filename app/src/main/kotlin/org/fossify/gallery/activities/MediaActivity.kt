@@ -690,6 +690,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                     showAll = mediaFetchShowAll(),
                     path = groupPath,
                     humanizedPath = humanizePath(groupPath).trimEnd('/'),
+                    scrollHeaderTitle = thumbnailGridScrollHeaderTitle(),
                 )
                 runOnUiThread {
                     if (grouped.isEmpty()) {
@@ -1554,7 +1555,16 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                     showAll = mediaFetchShowAll(),
                     path = groupPath,
                     humanizedPath = humanizePath(groupPath).trimEnd('/'),
+                    scrollHeaderTitle = thumbnailGridScrollHeaderTitle(),
                 )
+        }
+    }
+
+    private fun thumbnailGridScrollHeaderTitle(): String? {
+        return if (mCurrentThumbnailGridView == ThumbnailGridView.TAGS) {
+            mThumbnailGridTagFilter
+        } else {
+            null
         }
     }
 
