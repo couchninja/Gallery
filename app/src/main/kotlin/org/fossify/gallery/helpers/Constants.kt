@@ -257,13 +257,6 @@ const val EXTRA_METADATA_XMP_CHANGED_PATH = "extra_metadata_xmp_changed_path"
 const val ACTION_LIBRARY_CHANGED = "org.fossify.gallery.action.LIBRARY_CHANGED"
 const val ACTION_MEDIA_STORE_PATH_CHANGED = "org.fossify.gallery.action.MEDIA_STORE_PATH_CHANGED"
 
-// [MediaMetadata.dateTakenSource] values
-const val DATE_TAKEN_SOURCE_INDEXED = 1
-/** The indexer read the file and found no capture date; [MediaMetadata.dateTaken] is 0. Re-checked when last_modified changes. */
-const val DATE_TAKEN_SOURCE_NOT_FOUND = 2
-/** The row was written by an XMP write before the indexer read the capture date, or the file changed since; re-read on the next index run. */
-const val DATE_TAKEN_SOURCE_PENDING = 3
-
 // aspect ratios used at the editor for cropping
 const val ASPECT_RATIO_FREE = 0
 const val ASPECT_RATIO_ONE_ONE = 1

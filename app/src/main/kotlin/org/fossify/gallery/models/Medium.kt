@@ -1,7 +1,6 @@
 package org.fossify.gallery.models
 
 import android.content.Context
-import androidx.room.*
 import com.bumptech.glide.signature.ObjectKey
 import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
@@ -13,25 +12,23 @@ import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
 
-@Entity(tableName = "media", indices = [(Index(value = ["full_path"], unique = true))])
+/** Grid / viewer model merged from a [MediaFile] row by [org.fossify.gallery.helpers.MediaFileResolver]. */
 data class Medium(
-    @PrimaryKey(autoGenerate = true) var id: Long?,
-    @ColumnInfo(name = "filename") var name: String,
-    @ColumnInfo(name = "full_path") var path: String,
-    @ColumnInfo(name = "parent_path") var parentPath: String,
-    @ColumnInfo(name = "last_modified") var modified: Long,
-    @ColumnInfo(name = "date_taken") var taken: Long,
-    @ColumnInfo(name = "size") var size: Long,
-    @ColumnInfo(name = "type") var type: Int,
-    @ColumnInfo(name = "video_duration") var videoDuration: Int,
-    @ColumnInfo(name = "deleted_ts") var deletedTS: Long,
-    @ColumnInfo(name = "media_store_id") var mediaStoreId: Long,
+    var id: Long?,
+    var name: String,
+    var path: String,
+    var parentPath: String,
+    var modified: Long,
+    var taken: Long,
+    var size: Long,
+    var type: Int,
+    var videoDuration: Int,
+    var deletedTS: Long,
+    var mediaStoreId: Long,
 ) : Serializable, ThumbnailItem() {
 
-    @Ignore
-    var gridPosition: Int = 0   // used at grid view decoration at Grouping enabled
+    var gridPosition: Int = 0
 
-    @Ignore
     var exifRating: Int = 0
 
     constructor() : this(null, "", "", "", 0L, 0L, 0L, 0, 0, 0L, 0L)

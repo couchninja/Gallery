@@ -6,30 +6,30 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
-import org.fossify.gallery.interfaces.*
-import org.fossify.gallery.models.*
+import org.fossify.gallery.interfaces.DirectoryDao
+import org.fossify.gallery.interfaces.MediaFileDao
+import org.fossify.gallery.interfaces.MediaStoreSyncDao
+import org.fossify.gallery.interfaces.WidgetsDao
+import org.fossify.gallery.models.Directory
+import org.fossify.gallery.models.MediaFile
+import org.fossify.gallery.models.MediaStoreSyncState
+import org.fossify.gallery.models.Widget
 
 @Database(
     entities = [
         Directory::class,
-        Medium::class,
         Widget::class,
-        MediaMetadata::class,
         MediaFile::class,
         MediaStoreSyncState::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 abstract class GalleryDatabase : RoomDatabase() {
 
     abstract fun DirectoryDao(): DirectoryDao
 
-    abstract fun MediumDao(): MediumDao
-
     abstract fun WidgetsDao(): WidgetsDao
-
-    abstract fun MediaMetadataDao(): MediaMetadataDao
 
     abstract fun MediaFileDao(): MediaFileDao
 
@@ -44,7 +44,11 @@ abstract class GalleryDatabase : RoomDatabase() {
                     if (db == null) {
                         db = Room.databaseBuilder(context.applicationContext, GalleryDatabase::class.java, "gallery.db")
                             .fallbackToDestructiveMigration()
-                            .addMigrations(RebuildMigration(14), RebuildMigration(15))
+                            .addMigrations(
+                                RebuildMigration(14),
+                                RebuildMigration(15),
+                                RebuildMigration(16),
+                            )
                             .build()
                     }
                 }
@@ -78,7 +82,7 @@ abstract class GalleryDatabase : RoomDatabase() {
             }
         }
 
-        private const val DATABASE_VERSION = 16
+        private const val DATABASE_VERSION = 17
 
         private val REBUILD_STATEMENTS = listOf(
             "CREATE TABLE IF NOT EXISTS `directories` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `path` TEXT NOT NULL, " +
@@ -86,16 +90,6 @@ abstract class GalleryDatabase : RoomDatabase() {
                 "`last_modified` INTEGER NOT NULL, `date_taken` INTEGER NOT NULL, `size` INTEGER NOT NULL, " +
                 "`location` INTEGER NOT NULL, `media_types` INTEGER NOT NULL, `sort_value` TEXT NOT NULL)",
             "CREATE UNIQUE INDEX IF NOT EXISTS `index_directories_path` ON `directories` (`path`)",
-            "CREATE TABLE IF NOT EXISTS `media` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `filename` TEXT NOT NULL, " +
-                "`full_path` TEXT NOT NULL, `parent_path` TEXT NOT NULL, `last_modified` INTEGER NOT NULL, " +
-                "`date_taken` INTEGER NOT NULL, `size` INTEGER NOT NULL, `type` INTEGER NOT NULL, " +
-                "`video_duration` INTEGER NOT NULL, `deleted_ts` INTEGER NOT NULL, `media_store_id` INTEGER NOT NULL)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_media_full_path` ON `media` (`full_path`)",
-            "CREATE TABLE IF NOT EXISTS `media_metadata` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
-                "`full_path` TEXT NOT NULL, `filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL, " +
-                "`last_modified` INTEGER NOT NULL, `date_taken` INTEGER NOT NULL, `date_taken_source` INTEGER NOT NULL, " +
-                "`last_fixed` INTEGER NOT NULL, `rating` INTEGER NOT NULL, `tags` TEXT NOT NULL)",
-            "CREATE UNIQUE INDEX IF NOT EXISTS `index_media_metadata_full_path` ON `media_metadata` (`full_path`)",
             "CREATE TABLE IF NOT EXISTS `media_files` (`id` INTEGER PRIMARY KEY AUTOINCREMENT, `full_path` TEXT NOT NULL, " +
                 "`filename` TEXT NOT NULL, `parent_path` TEXT NOT NULL, `type` INTEGER NOT NULL, " +
                 "`deleted_ts` INTEGER NOT NULL, `original_path` TEXT NOT NULL, `hidden_reason` INTEGER NOT NULL, " +

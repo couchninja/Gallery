@@ -1,23 +1,18 @@
 package org.fossify.gallery.models
 
-import androidx.room.ColumnInfo
-import androidx.room.Entity
-import androidx.room.Index
-import androidx.room.PrimaryKey
-
-@Entity(tableName = "media_metadata", indices = [Index(value = ["full_path"], unique = true)])
+/** Ephemeral metadata DTO and newline-separated XMP tag encoding (not persisted in its own table). */
 data class MediaMetadata(
-    @PrimaryKey(autoGenerate = true) var id: Int?,
-    @ColumnInfo(name = "full_path") var fullPath: String,
-    @ColumnInfo(name = "filename") var filename: String,
-    @ColumnInfo(name = "parent_path") var parentPath: String,
-    @ColumnInfo(name = "last_modified") var lastModified: Long,
-    @ColumnInfo(name = "date_taken") var dateTaken: Long,
-    @ColumnInfo(name = "date_taken_source") var dateTakenSource: Int,
-    @ColumnInfo(name = "last_fixed") var lastFixed: Int,
-    @ColumnInfo(name = "rating") var rating: Int,
+    var id: Int? = null,
+    var fullPath: String = "",
+    var filename: String = "",
+    var parentPath: String = "",
+    var lastModified: Long = 0L,
+    var dateTaken: Long = 0L,
+    var dateTakenSource: Int = 0,
+    var lastFixed: Int = 0,
+    var rating: Int = 0,
     /** Newline-separated `dc:subject` tags. */
-    @ColumnInfo(name = "tags") var tags: String,
+    var tags: String = "",
 ) {
     fun tagList(): List<String> = decodeTags(tags)
 
