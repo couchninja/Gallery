@@ -62,6 +62,7 @@ import org.fossify.gallery.dialogs.ResizeDialog
 import org.fossify.gallery.dialogs.SaveAsDialog
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.ensureWritablePath
+import org.fossify.gallery.extensions.fileRotatedSuccessfully
 import org.fossify.gallery.extensions.getCompressionFormatFromUri
 import org.fossify.gallery.extensions.openEditor
 import org.fossify.gallery.extensions.proposeNewFilePath
@@ -944,6 +945,7 @@ class EditActivity : BaseCropActivity() {
         }
 
         writeExif(oldExif, file.toUri())
+        fileRotatedSuccessfully(file.absolutePath)
         setResult(RESULT_OK, intent)
         scanFinalPath(file.absolutePath)
     }

@@ -28,6 +28,22 @@ object MediaFileWrites {
         MediaStoreNudger.afterOwnWrite(this, listOf(path))
     }
 
+    /** The file's pixels were rewritten in place (editor, rotate); refreshes stat so thumbnail keys change. */
+    fun Context.commitFileRewrite(path: String) {
+        if (mediaFilesDB.countActive() == 0) {
+            return
+        }
+        val row = mediaFilesDB.getByPath(path) ?: return
+        val stat = FileStat.read(path) ?: return
+        val updated = row.copy().also {
+            it.applyFsStat(stat)
+            it.fsState = PresenceState.PRESENT
+            it.metadataDirty = true
+        }
+        mediaFilesDB.updateAll(listOf(updated))
+        MediaStoreNudger.afterOwnWrite(this, listOf(path))
+    }
+
     fun Context.moveRowToRecycleBin(sourcePath: String, binPath: String, deletedTs: Long) {
         if (mediaFilesDB.countActive() == 0) {
             return

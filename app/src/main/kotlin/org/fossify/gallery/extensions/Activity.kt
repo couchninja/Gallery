@@ -44,6 +44,7 @@ import org.fossify.gallery.dialogs.ResizeMultipleImagesDialog
 import org.fossify.gallery.dialogs.ResizeWithPathDialog
 import org.fossify.gallery.helpers.DIRECTORY
 import org.fossify.gallery.helpers.MediaFileWrites.clearBinnedMediaFileRows
+import org.fossify.gallery.helpers.MediaFileWrites.commitFileRewrite
 import org.fossify.gallery.helpers.MediaFileWrites.moveRowToRecycleBin
 import org.fossify.gallery.helpers.MediaFileWrites.restoreRowFromRecycleBin
 import org.fossify.gallery.helpers.RECYCLE_BIN
@@ -636,6 +637,7 @@ fun Activity.tryRotateByExif(path: String, degrees: Int, showToasts: Boolean, ca
 }
 
 fun Activity.fileRotatedSuccessfully(path: String) {
+    commitFileRewrite(path)
     val lastModified = File(path).lastModified()
     Picasso.get().invalidate(path.getFileKey(lastModified))
     // we cannot refresh a specific image in Glide Cache, so just clear it all
