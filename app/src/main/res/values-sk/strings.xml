@@ -182,7 +182,6 @@
     <string name="allow_zooming_videos">Povoliť približovanie videí dvojitým ťuknutím</string>
     <string name="folder_thumbnail_style">Štýl miniatúr priečinkov</string>
     <string name="file_thumbnail_style">Štýl miniatúr súborov</string>
-    <string name="mark_favorite_items">Označiť obľúbené položky</string>
     <string name="thumbnail_spacing">Medzery medzi miniatúrami</string>
     <string name="show_file_count_line">Zobraziť počet súborov na samostatnom riadku</string>
     <string name="show_file_count_brackets">Zobraziť počet súborov v zátvorkách</string>
@@ -190,8 +189,6 @@
     <string name="limit_folder_title">Obmedziť názvy dlhých priečinkov na 1 riadok</string>
     <string name="square">Štvorec</string>
     <string name="rounded_corners">Zaoblené rohy</string>
-    <string name="export_favorite_paths">Exportovať obľúbené</string>
-    <string name="import_favorite_paths">Importovať obľúbené</string>
     <string name="paths_imported_successfully">Cesty boli úspešne importované</string>
     <string name="media_management_prompt">Aby súborové operácie fungovali správne, prosím povoľte túto apku ako Správca médií v nastaveniach zariadenia.</string>
     <string name="password_protect_excluded">Uzamknúť viditeľnosť vylúčených priečinkov heslom</string>

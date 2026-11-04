@@ -99,7 +99,6 @@ import org.fossify.gallery.extensions.getCachedMedia
 import org.fossify.gallery.extensions.getDirectorySortingValue
 import org.fossify.gallery.extensions.getDirsToShow
 import org.fossify.gallery.extensions.getDistinctPath
-import org.fossify.gallery.extensions.getFavoritePaths
 import org.fossify.gallery.extensions.getNoMediaFoldersSync
 import org.fossify.gallery.extensions.getOTGFolderChildrenNames
 import org.fossify.gallery.extensions.getSortedDirectories
@@ -290,9 +289,11 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         checkWhatsNewDialog()
         setupLatestMediaId()
 
-        if (!config.wereFavoritesPinned) {
-            config.addPinnedFolders(hashSetOf(FAVORITES))
-            config.wereFavoritesPinned = true
+        if (config.pinnedFolders.contains(FAVORITES)) {
+            config.removePinnedFolders(setOf(FAVORITES))
+            ensureBackgroundThread {
+                directoryDB.deleteDirPath(FAVORITES)
+            }
         }
 
         if (config.pinnedFolders.contains(RECYCLE_BIN)) {
@@ -1244,17 +1245,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         mIsGettingDirs = false
         mShouldStopFetching = false
 
-        // if hidden item showing is disabled but all Favorite items are hidden, hide the Favorites folder
-        if (!config.shouldShowHidden) {
-            val favoritesFolder = newDirs.firstOrNull { it.areFavorites() }
-            if (
-                favoritesFolder != null
-                && favoritesFolder.tmb.getFilenameFromPath().startsWith('.')
-            ) {
-                newDirs.remove(favoritesFolder)
-            }
-        }
-
         val dirs = getSortedDirectories(newDirs)
         if (config.groupDirectSubfolders) {
             mDirs = dirs.clone() as ArrayList<Directory>
@@ -1274,7 +1264,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val getVideos = mIsPickVideoIntent || mIsGetVideoContentIntent
         val getImagesOnly = getImages && !getVideos
         val getVideosOnly = getVideos && !getImages
-        val favoritePaths = getFavoritePaths()
         val hiddenString = getString(R.string.hidden)
         val albumCovers = config.parseAlbumCovers()
         val includedFolders = config.includedFolders
@@ -1287,24 +1276,10 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val dateTakens = metadataCache.dateTakens
         val exifRatings = if (config.showExifRatings) metadataCache.exifRatings else HashMap()
 
-        if (dirs.map { it.path }.contains(FAVORITES)) {
-            if (mediaDB.getFavoritesCount() > 0) {
-                val favorites = Directory().apply {
-                    path = FAVORITES
-                    name = getString(org.fossify.commons.R.string.favorites)
-                    location = LOCATION_INTERNAL
-                }
-
-                dirs.add(0, favorites)
-            }
-        }
-
         // fetch files from MediaStore only, unless the app has the MANAGE_EXTERNAL_STORAGE permission on Android 11+
         val android11Files = mLastMediaFetcher?.getAndroid11FolderMedia(
             isPickImage = getImagesOnly,
             isPickVideo = getVideosOnly,
-            favoritePaths = favoritePaths,
-            getFavoritePathsOnly = false,
             getProperDateTaken = true,
             dateTakens = dateTakens
         )
@@ -1335,7 +1310,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                     getProperDateTaken = getProperDateTaken,
                     getProperLastModified = getProperLastModified,
                     getProperFileSize = getProperFileSize,
-                    favoritePaths = favoritePaths,
                     getVideoDurations = false,
                     lastModifieds = lastModifieds,
                     dateTakens = dateTakens,
@@ -1380,7 +1354,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
                 // update directories and media files in the local db, delete invalid items. Intentionally creating a new thread
                 updateDBDirectory(directory)
-                if (!directory.isRecycleBin() && !directory.areFavorites()) {
+                if (!directory.isRecycleBin()) {
                     Thread {
                         try {
                             mediaDB.insertAll(curMedia)
@@ -1418,11 +1392,9 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         }
 
         val foldersToScan = mLastMediaFetcher!!.getFoldersToScan()
-        foldersToScan.remove(FAVORITES)
-        foldersToScan.add(0, FAVORITES)
         foldersToScan.remove(RECYCLE_BIN)
 
-        dirs.filterNot { it.path == RECYCLE_BIN || it.path == FAVORITES }.forEach {
+        dirs.filterNot { it.path == RECYCLE_BIN }.forEach {
             foldersToScan.remove(it.path)
         }
 
@@ -1452,7 +1424,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 getProperDateTaken = getProperDateTaken,
                 getProperLastModified = getProperLastModified,
                 getProperFileSize = getProperFileSize,
-                favoritePaths = favoritePaths,
                 getVideoDurations = false,
                 lastModifieds = lastModifieds,
                 dateTakens = dateTakens,
@@ -1489,7 +1460,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             Thread {
                 try {
                     directoryDB.insert(newDir)
-                    if (folder != RECYCLE_BIN && folder != FAVORITES) {
+                    if (folder != RECYCLE_BIN) {
                         mediaDB.insertAll(newMedia)
                     }
                 } catch (ignored: Exception) {
@@ -1547,7 +1518,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
         val defaultDir = File(config.defaultFolder)
 
-        if ((!defaultDir.exists() || !defaultDir.isDirectory) && (config.defaultFolder != RECYCLE_BIN && config.defaultFolder != FAVORITES)) {
+        if ((!defaultDir.exists() || !defaultDir.isDirectory) && config.defaultFolder != RECYCLE_BIN) {
             config.defaultFolder = ""
             return
         }
@@ -1674,7 +1645,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private fun checkInvalidDirectories(dirs: ArrayList<Directory>) {
         val invalidDirs = ArrayList<Directory>()
         val OTGPath = config.OTGPath
-        dirs.filter { !it.areFavorites() && !it.isRecycleBin() }.forEach {
+        dirs.filter { !it.isRecycleBin() }.forEach {
             if (!getDoesFilePathExist(it.path, OTGPath)) {
                 invalidDirs.add(it)
             } else if (it.path != config.tempFolderPath && (!isRPlus() || isExternalStorageManager())) {
@@ -1696,13 +1667,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 if (!hasMediaFile) {
                     invalidDirs.add(it)
                 }
-            }
-        }
-
-        if (getFavoritePaths().isEmpty()) {
-            val favoritesFolder = dirs.firstOrNull { it.areFavorites() }
-            if (favoritesFolder != null) {
-                invalidDirs.add(favoritesFolder)
             }
         }
 

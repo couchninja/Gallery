@@ -15,7 +15,6 @@ import org.fossify.commons.extensions.isRawFast
 import org.fossify.commons.extensions.isSvg
 import org.fossify.commons.extensions.isVideoFast
 import org.fossify.commons.extensions.queryCursor
-import org.fossify.gallery.extensions.getFavoritePaths
 import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.updateDirectoryPath
 import org.fossify.gallery.models.Medium
@@ -32,7 +31,6 @@ fun Context.syncMediaStoreItemsWithIdGreaterThan(lastMediaStoreId: Long) {
     }
 
     val showHidden = config.shouldShowHidden
-    val favoritePaths = getFavoritePaths()
     val projection = arrayOf(
         Images.Media._ID,
         Images.Media.DISPLAY_NAME,
@@ -107,7 +105,6 @@ fun Context.syncMediaStoreItemsWithIdGreaterThan(lastMediaStoreId: Long) {
             val videoDuration = kotlin.math.round(
                 cursor.getIntValue(MediaStore.MediaColumns.DURATION) / 1000.0
             ).toInt()
-            val isFavorite = favoritePaths.contains(path)
             val parentPath = path.getParentPath()
 
             toInsert.add(
@@ -121,7 +118,6 @@ fun Context.syncMediaStoreItemsWithIdGreaterThan(lastMediaStoreId: Long) {
                     size = size,
                     type = type,
                     videoDuration = videoDuration,
-                    isFavorite = isFavorite,
                     deletedTS = 0L,
                     mediaStoreId = mediaStoreId,
                 )

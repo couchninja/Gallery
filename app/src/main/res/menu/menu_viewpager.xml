@@ -96,16 +96,6 @@
         android:title="@string/edit"
         app:showAsAction="ifRoom" />
     <item
-        android:id="@+id/menu_add_to_favorites"
-        android:icon="@drawable/ic_star_outline_vector"
-        android:title="@string/add_to_favorites"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/menu_remove_from_favorites"
-        android:icon="@drawable/ic_star_vector"
-        android:title="@string/remove_from_favorites"
-        app:showAsAction="ifRoom" />
-    <item
         android:id="@+id/menu_restore_file"
         android:showAsAction="never"
         android:title="@string/restore_this_file"

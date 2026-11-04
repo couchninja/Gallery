@@ -1,7 +1,6 @@
 package org.fossify.gallery.dialogs
 
 import org.fossify.commons.activities.BaseSimpleActivity
-import org.fossify.commons.extensions.beGone
 import org.fossify.commons.extensions.getAlertDialogBuilder
 import org.fossify.commons.extensions.setupDialogStuff
 import org.fossify.gallery.databinding.DialogManageBottomActionsBinding
@@ -14,7 +13,6 @@ class ManageBottomActionsDialog(val activity: BaseSimpleActivity, val callback: 
     init {
         val actions = activity.config.visibleBottomActions
         binding.apply {
-            manageBottomActionsToggleFavorite.beGone()
             manageBottomActionsEdit.isChecked = actions and BOTTOM_ACTION_EDIT != 0
             manageBottomActionsShare.isChecked = actions and BOTTOM_ACTION_SHARE != 0
             manageBottomActionsDelete.isChecked = actions and BOTTOM_ACTION_DELETE != 0

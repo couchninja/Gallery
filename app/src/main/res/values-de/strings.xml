@@ -176,7 +176,6 @@
     <string name="allow_zooming_videos">Erlaube Zoomen in Videos mit doppeltem Antippen</string>
     <string name="folder_thumbnail_style">Miniaturbildordner-Stil</string>
     <string name="file_thumbnail_style">Dateivorschau-Stil</string>
-    <string name="mark_favorite_items">Favoriten markieren</string>
     <string name="thumbnail_spacing">Vorschaubild-Abstand</string>
     <string name="show_file_count_line">Anzahl der Dateien in einer separaten Zeile anzeigen</string>
     <string name="show_file_count_brackets">Anzahl der Dateien in Klammern anzeigen</string>
@@ -184,8 +183,6 @@
     <string name="limit_folder_title">Lange Ordnertitel auf 1 Zeile begrenzen</string>
     <string name="square">Quadrat</string>
     <string name="rounded_corners">Abgerundete Ecken</string>
-    <string name="export_favorite_paths">Favoriten exportieren</string>
-    <string name="import_favorite_paths">Favoriten importieren</string>
     <string name="paths_imported_successfully">Pfade erfolgreich importiert</string>
     <string name="media_management_prompt">Um sicherzustellen, dass alle Dateivorgänge zuverlässig funktionieren, sollte diese App in den Geräteeinstellungen als Medienverwaltungs-App festgelegt werden.</string>
     <string name="password_protect_excluded">Passwortschutz für die Sichtbarkeit ausgeschlossener Ordner</string>

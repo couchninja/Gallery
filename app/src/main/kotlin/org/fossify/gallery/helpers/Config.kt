@@ -205,16 +205,14 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getBoolean(SHOW_THUMBNAIL_FILE_TYPES, true)
         set(showThumbnailFileTypes) = prefs.edit().putBoolean(SHOW_THUMBNAIL_FILE_TYPES, showThumbnailFileTypes).apply()
 
-    var markFavoriteItems: Boolean
-        get() = prefs.getBoolean(MARK_FAVORITE_ITEMS, true)
-        set(markFavoriteItems) = prefs.edit().putBoolean(MARK_FAVORITE_ITEMS, markFavoriteItems).apply()
-
     var showExifRatings: Boolean
         get() {
-            if (prefs.contains(SHOW_EXIF_RATINGS)) {
-                return prefs.getBoolean(SHOW_EXIF_RATINGS, true)
+            if (!prefs.contains(SHOW_EXIF_RATINGS) && prefs.contains(LEGACY_MARK_FAVORITE_ITEMS)) {
+                val legacyValue = prefs.getBoolean(LEGACY_MARK_FAVORITE_ITEMS, true)
+                prefs.edit().putBoolean(SHOW_EXIF_RATINGS, legacyValue).remove(LEGACY_MARK_FAVORITE_ITEMS).apply()
+                return legacyValue
             }
-            return prefs.getBoolean(MARK_FAVORITE_ITEMS, true)
+            return prefs.getBoolean(SHOW_EXIF_RATINGS, true)
         }
         set(showExifRatings) = prefs.edit().putBoolean(SHOW_EXIF_RATINGS, showExifRatings).apply()
 
@@ -422,10 +420,6 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getString(LAST_FILEPICKER_PATH, "")!!
         set(lastFilepickerPath) = prefs.edit().putString(LAST_FILEPICKER_PATH, lastFilepickerPath).apply()
 
-    var wereFavoritesPinned: Boolean
-        get() = prefs.getBoolean(WERE_FAVORITES_PINNED, false)
-        set(wereFavoritesPinned) = prefs.edit().putBoolean(WERE_FAVORITES_PINNED, wereFavoritesPinned).apply()
-
     var wasRecycleBinPinned: Boolean
         get() = prefs.getBoolean(WAS_RECYCLE_BIN_PINNED, false)
         set(wasRecycleBinPinned) = prefs.edit().putBoolean(WAS_RECYCLE_BIN_PINNED, wasRecycleBinPinned).apply()
@@ -583,10 +577,6 @@ class Config(context: Context) : BaseConfig(context) {
         get() = prefs.getFloat(EDITOR_BRUSH_SIZE, 0.05f)
         set(editorBrushSize) = prefs.edit().putFloat(EDITOR_BRUSH_SIZE, editorBrushSize).apply()
 
-    var wereFavoritesMigrated: Boolean
-        get() = prefs.getBoolean(WERE_FAVORITES_MIGRATED, false)
-        set(wereFavoritesMigrated) = prefs.edit().putBoolean(WERE_FAVORITES_MIGRATED, wereFavoritesMigrated).apply()
-
     var showFolderMediaCount: Int
         get() = prefs.getInt(FOLDER_MEDIA_COUNT, FOLDER_MEDIA_CNT_LINE)
         set(showFolderMediaCount) = prefs.edit().putInt(FOLDER_MEDIA_COUNT, showFolderMediaCount).apply()
@@ -618,10 +608,6 @@ class Config(context: Context) : BaseConfig(context) {
     var searchAllFilesByDefault: Boolean
         get() = prefs.getBoolean(SEARCH_ALL_FILES_BY_DEFAULT, false)
         set(searchAllFilesByDefault) = prefs.edit().putBoolean(SEARCH_ALL_FILES_BY_DEFAULT, searchAllFilesByDefault).apply()
-
-    var lastExportedFavoritesFolder: String
-        get() = prefs.getString(LAST_EXPORTED_FAVORITES_FOLDER, "")!!
-        set(lastExportedFavoritesFolder) = prefs.edit().putString(LAST_EXPORTED_FAVORITES_FOLDER, lastExportedFavoritesFolder).apply()
 
     var showPermissionRationale: Boolean
         get() = prefs.getBoolean(SHOW_PERMISSION_RATIONALE, false)

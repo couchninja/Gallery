@@ -24,7 +24,6 @@ data class Medium(
     @ColumnInfo(name = "size") var size: Long,
     @ColumnInfo(name = "type") var type: Int,
     @ColumnInfo(name = "video_duration") var videoDuration: Int,
-    @ColumnInfo(name = "is_favorite") var isFavorite: Boolean,
     @ColumnInfo(name = "deleted_ts") var deletedTS: Long,
     @ColumnInfo(name = "media_store_id") var mediaStoreId: Long,
 ) : Serializable, ThumbnailItem() {
@@ -35,7 +34,7 @@ data class Medium(
     @Ignore
     var exifRating: Int = 0
 
-    constructor() : this(null, "", "", "", 0L, 0L, 0L, 0, 0, false, 0L, 0L)
+    constructor() : this(null, "", "", "", 0L, 0L, 0L, 0, 0, 0L, 0L)
 
     companion object {
         private const val serialVersionUID = -6553149366975655L

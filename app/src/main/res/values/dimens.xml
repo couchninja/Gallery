@@ -5,7 +5,6 @@
     <dimen name="medium_tmb_size">100dp</dimen>
     <dimen name="sd_card_icon_size">20dp</dimen>
     <dimen name="play_outline_icon_size">22dp</dimen>
-    <dimen name="favorite_list_icon_size">17dp</dimen>
     <dimen name="exif_rating_thumbnail_star_size">14dp</dimen>
     <dimen name="thumbnail_xmp_tag_indicator_size">16dp</dimen>
     <dimen name="viewer_xmp_tags_icon_size">18dp</dimen>

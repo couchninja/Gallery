@@ -180,7 +180,6 @@
     <string name="allow_zooming_videos">Permitir ampliação de vídeos com dois toques</string>
     <string name="folder_thumbnail_style">Estilo de miniatura das pastas</string>
     <string name="file_thumbnail_style">Estilo de miniaturas dos ficheiros</string>
-    <string name="mark_favorite_items">Marcar itens favoritos</string>
     <string name="thumbnail_spacing">Espaçamento entre miniaturas</string>
     <string name="show_file_count_line">Mostrar número de ficheiros em linha distinta</string>
     <string name="show_file_count_brackets">Mostrar número de ficheiros em chavetas</string>
@@ -188,8 +187,6 @@
     <string name="limit_folder_title">Restringir título das pastas a 1 linha</string>
     <string name="square">Quadrado</string>
     <string name="rounded_corners">Cantos arredondados</string>
-    <string name="export_favorite_paths">Exportar favoritos</string>
-    <string name="import_favorite_paths">Importar favoritos</string>
     <string name="paths_imported_successfully">Caminhos importados com sucesso</string>
     <string name="media_management_prompt">Para garantir que todas as operações de ficheiros funcionem corretamente, torne esta a aplicação padrão para gerir os ficheiros multimédia.</string>
     <string name="password_protect_excluded">Proteger exibição das pastas excluídas com palavra-passe</string>

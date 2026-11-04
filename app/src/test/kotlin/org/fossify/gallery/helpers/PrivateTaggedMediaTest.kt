@@ -47,7 +47,6 @@ class PrivateTaggedMediaTest {
         size = 0L,
         type = TYPE_IMAGES,
         videoDuration = 0,
-        isFavorite = false,
         deletedTS = 0L,
         mediaStoreId = 0L,
     )

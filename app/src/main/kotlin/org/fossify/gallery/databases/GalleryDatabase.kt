@@ -9,7 +9,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import org.fossify.gallery.interfaces.*
 import org.fossify.gallery.models.*
 
-@Database(entities = [Directory::class, Medium::class, Widget::class, Favorite::class, MediaMetadata::class], version = 14)
+@Database(entities = [Directory::class, Medium::class, Widget::class, MediaMetadata::class], version = 15)
 abstract class GalleryDatabase : RoomDatabase() {
 
     abstract fun DirectoryDao(): DirectoryDao
@@ -17,8 +17,6 @@ abstract class GalleryDatabase : RoomDatabase() {
     abstract fun MediumDao(): MediumDao
 
     abstract fun WidgetsDao(): WidgetsDao
-
-    abstract fun FavoritesDao(): FavoritesDao
 
     abstract fun MediaMetadataDao(): MediaMetadataDao
 
@@ -41,6 +39,7 @@ abstract class GalleryDatabase : RoomDatabase() {
                             .addMigrations(MIGRATION_11_12)
                             .addMigrations(MIGRATION_12_13)
                             .addMigrations(MIGRATION_13_14)
+                            .addMigrations(MIGRATION_14_15)
                             .build()
                     }
                 }
@@ -180,6 +179,36 @@ abstract class GalleryDatabase : RoomDatabase() {
                 )
                 database.execSQL("DROP TABLE IF EXISTS `date_takens`")
                 database.execSQL("DROP TABLE IF EXISTS `xmp_metadata`")
+            }
+        }
+
+        // Drops the legacy favorites feature; recycle bin rows in `media` are copied over.
+        private val MIGRATION_14_15 = object : Migration(14, 15) {
+            override fun migrate(database: SupportSQLiteDatabase) {
+                database.execSQL("DROP TABLE IF EXISTS `favorites`")
+                database.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `media_new` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT, " +
+                        "`filename` TEXT NOT NULL, " +
+                        "`full_path` TEXT NOT NULL, " +
+                        "`parent_path` TEXT NOT NULL, " +
+                        "`last_modified` INTEGER NOT NULL, " +
+                        "`date_taken` INTEGER NOT NULL, " +
+                        "`size` INTEGER NOT NULL, " +
+                        "`type` INTEGER NOT NULL, " +
+                        "`video_duration` INTEGER NOT NULL, " +
+                        "`deleted_ts` INTEGER NOT NULL, " +
+                        "`media_store_id` INTEGER NOT NULL)"
+                )
+                database.execSQL(
+                    "INSERT INTO `media_new` (`id`, `filename`, `full_path`, `parent_path`, `last_modified`, `date_taken`, `size`, `type`, " +
+                        "`video_duration`, `deleted_ts`, `media_store_id`) " +
+                        "SELECT `id`, `filename`, `full_path`, `parent_path`, `last_modified`, `date_taken`, `size`, `type`, " +
+                        "`video_duration`, `deleted_ts`, `media_store_id` FROM `media`"
+                )
+                database.execSQL("DROP TABLE `media`")
+                database.execSQL("ALTER TABLE `media_new` RENAME TO `media`")
+                database.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_media_full_path` ON `media` (`full_path`)")
             }
         }
     }

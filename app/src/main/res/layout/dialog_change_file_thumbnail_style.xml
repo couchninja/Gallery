@@ -94,14 +94,14 @@
         </RelativeLayout>
 
         <RelativeLayout
-            android:id="@+id/dialog_file_style_mark_favorite_items_holder"
+            android:id="@+id/dialog_file_style_show_exif_ratings_holder"
             style="@style/SettingsHolderCheckboxStyle"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground">
 
             <org.fossify.commons.views.MyAppCompatCheckbox
-                android:id="@+id/dialog_file_style_mark_favorite_items"
+                android:id="@+id/dialog_file_style_show_exif_ratings"
                 style="@style/SettingsCheckboxStyle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

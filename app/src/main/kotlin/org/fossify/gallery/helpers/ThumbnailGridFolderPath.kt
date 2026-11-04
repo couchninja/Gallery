@@ -1,11 +1,10 @@
 package org.fossify.gallery.helpers
 
-import org.fossify.commons.helpers.FAVORITES
 import org.fossify.gallery.models.ThumbnailFolderPath
 import org.fossify.gallery.models.ThumbnailItem
 
 fun shouldShowFolderPathInGrid(showAll: Boolean, path: String): Boolean {
-    return !showAll && path.isNotEmpty() && path != FAVORITES && path != RECYCLE_BIN
+    return !showAll && path.isNotEmpty() && path != RECYCLE_BIN
 }
 
 fun ArrayList<ThumbnailItem>.withFolderPathHeader(

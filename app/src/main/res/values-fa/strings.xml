@@ -118,8 +118,6 @@
     <string name="square">مربع</string>
     <string name="paths_imported_successfully">مسیرها با موفقیت وارد شد</string>
     <string name="rounded_corners">گوشه‌های گرد</string>
-    <string name="export_favorite_paths">خروجی برگزیده‌ها</string>
-    <string name="import_favorite_paths">واردکردن برگزیده‌ها</string>
     <string name="bottom_actions">عملکردهای پایین صفحه</string>
     <string name="all_files">همه‌ٔ فایل‌ها</string>
     <string name="manage_bottom_actions">مدیریت عملکردهای نمایان در پایین صفحه</string>
@@ -215,7 +213,6 @@
     <string name="avoid_showing_invalid_files">جلوگیری از نمایش فایل‌های نامعتبر</string>
     <string name="show_image_file_types">نمایش نوع فایل تصاویر</string>
     <string name="allow_zooming_videos">اجازه بزرگنمایی ویدیوها با دو ضربه زدن به آن‌ها</string>
-    <string name="mark_favorite_items">علامت‌گذاری موارد مورد علاقه</string>
     <string name="thumbnail_spacing">فاصله بین ریزنماها</string>
     <string name="show_file_count_line">نمایش تعداد فایل در یک خط جداگانه</string>
     <string name="show_file_count_brackets">نمایش تعداد فایل در پرانتز</string>

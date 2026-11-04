@@ -2,12 +2,10 @@ package org.fossify.gallery.asynctasks
 
 import android.content.Context
 import android.os.AsyncTask
-import org.fossify.commons.helpers.FAVORITES
 import org.fossify.commons.helpers.SORT_BY_DATE_MODIFIED
 import org.fossify.commons.helpers.SORT_BY_DATE_TAKEN
 import org.fossify.commons.helpers.SORT_BY_SIZE
 import org.fossify.gallery.extensions.config
-import org.fossify.gallery.extensions.getFavoritePaths
 import org.fossify.gallery.helpers.LoadTimer
 import org.fossify.gallery.helpers.MediaMetadataIndexer
 import org.fossify.gallery.helpers.*
@@ -40,7 +38,6 @@ class GetMediaAsynctask(
             getProperDateTaken
 
         val getProperFileSize = folderSorting and SORT_BY_SIZE != 0
-        val favoritePaths = context.getFavoritePaths()
         val getVideoDurations = context.config.showThumbnailVideoDuration
         val lastModifieds = if (getProperLastModified) mediaFetcher.getLastModifieds() else HashMap()
         val showExifRatings = context.config.showExifRatings
@@ -75,7 +72,7 @@ class GetMediaAsynctask(
         val media = if (showAll) {
             reportStatus(R.string.loading_media_finding_folders)
             val foldersToScan = mediaFetcher.getFoldersToScan().filter {
-                it != RECYCLE_BIN && it != FAVORITES && !context.config.isFolderProtected(it)
+                it != RECYCLE_BIN && !context.config.isFolderProtected(it)
             }
             reportStatus(R.string.loading_media_scanning_library)
             val scanned = ArrayList<Medium>()
@@ -83,7 +80,7 @@ class GetMediaAsynctask(
                 foldersToScan.forEach {
                     val newMedia = mediaFetcher.getFilesFrom(
                         it, isPickImage, isPickVideo, getProperDateTaken, getProperLastModified, getProperFileSize,
-                        favoritePaths, getVideoDurations, lastModifieds, dateTakens.clone() as HashMap<String, Long>,
+                        getVideoDurations, lastModifieds, dateTakens.clone() as HashMap<String, Long>,
                         exifRatings, null
                     )
                     scanned.addAll(newMedia)
@@ -95,7 +92,7 @@ class GetMediaAsynctask(
         } else {
             reportStatus(R.string.loading_media_scanning_library)
             mediaFetcher.getFilesFrom(
-                mPath, isPickImage, isPickVideo, getProperDateTaken, getProperLastModified, getProperFileSize, favoritePaths,
+                mPath, isPickImage, isPickVideo, getProperDateTaken, getProperLastModified, getProperFileSize,
                 getVideoDurations, lastModifieds, dateTakens, exifRatings, null
             )
         }

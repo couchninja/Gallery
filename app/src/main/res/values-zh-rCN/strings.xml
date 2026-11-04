@@ -187,7 +187,6 @@
     <string name="allow_zooming_videos">允许双击放大视频</string>
     <string name="folder_thumbnail_style">文件夹缩略图样式</string>
     <string name="file_thumbnail_style">文件缩略图样式</string>
-    <string name="mark_favorite_items">标记收藏项目</string>
     <string name="thumbnail_spacing">缩略图间距</string>
     <string name="show_file_count_line">单独一行显示文件数</string>
     <string name="show_file_count_brackets">在括号中显示文件数</string>
@@ -195,8 +194,6 @@
     <string name="limit_folder_title">单行显示超长的文件夹名称</string>
     <string name="square">方形</string>
     <string name="rounded_corners">圆角</string>
-    <string name="export_favorite_paths">导出收藏</string>
-    <string name="import_favorite_paths">导入收藏</string>
     <string name="paths_imported_successfully">路径导入成功</string>
     <string name="media_management_prompt">为了确保文件操作的可靠性，请在本设备的设置页面中将本应用设为媒体管理应用。</string>
     <string name="password_protect_excluded">用密码保护已排除文件夹的可见性</string>

@@ -5,7 +5,6 @@ import android.content.Intent
 import org.fossify.commons.extensions.getFilenameFromPath
 import org.fossify.commons.extensions.getParentPath
 import org.fossify.commons.helpers.ensureBackgroundThread
-import org.fossify.commons.helpers.FAVORITES
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.mediaMetadataDB
 import org.fossify.gallery.models.MediaMetadata
@@ -59,7 +58,7 @@ fun Context.mergeExifRatingsIntoMediaAsync(
 
     ensureBackgroundThread {
         val fetcher = MediaFetcher(applicationContext)
-        val ratings = if (treatAsShowAll || folderPath.isEmpty() || folderPath == FAVORITES) {
+        val ratings = if (treatAsShowAll || folderPath.isEmpty()) {
             fetcher.getExifRatings()
         } else {
             fetcher.getFolderExifRatings(folderPath)

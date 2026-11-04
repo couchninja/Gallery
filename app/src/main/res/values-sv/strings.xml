@@ -183,7 +183,6 @@
     <string name="allow_zooming_videos">Tillåt förstoring av videor genom att dubbelklicka</string>
     <string name="folder_thumbnail_style">Miniatyrbildstil för mapp</string>
     <string name="file_thumbnail_style">Miniatyrbildstil för fil</string>
-    <string name="mark_favorite_items">Markera favoriter</string>
     <string name="thumbnail_spacing">Avstånd för miniatyrbild</string>
     <string name="show_file_count_line">Visa filantal på en separat rad</string>
     <string name="show_file_count_brackets">Visa filantal i klammrar</string>
@@ -191,8 +190,6 @@
     <string name="limit_folder_title">Begränsa långa mappnamn till en rad</string>
     <string name="square">Fyrkant</string>
     <string name="rounded_corners">Rundade hörn</string>
-    <string name="export_favorite_paths">Exportera favoriter</string>
-    <string name="import_favorite_paths">Importera favoriter</string>
     <string name="paths_imported_successfully">Sökvägar importerade</string>
     <string name="media_management_prompt">För att vara försäkrad om att filhanteringen fungerar som den ska, ställ in appen som filhanterare i din apparats inställningar.</string>
     <string name="password_protect_excluded">Lösenord skyddar exkluderad mapp synlighet</string>

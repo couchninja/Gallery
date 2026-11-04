@@ -179,7 +179,6 @@
     <string name="allow_zooming_videos">Nhấn đúp vào video để phóng to</string>
     <string name="folder_thumbnail_style">Kiểu hình thu nhỏ thư mục</string>
     <string name="file_thumbnail_style">Kiểu hình thu nhỏ tệp</string>
-    <string name="mark_favorite_items">Đánh dấu mục yêu thích</string>
     <string name="thumbnail_spacing">Khoảng trống</string>
     <string name="show_file_count_line">Hiện số lượng tệp trên dòng riêng</string>
     <string name="show_file_count_brackets">Hiện số lượng tệp trong ()</string>
@@ -187,8 +186,6 @@
     <string name="limit_folder_title">Làm gọn tên thư mục dài</string>
     <string name="square">Vuông</string>
     <string name="rounded_corners">Góc tròn</string>
-    <string name="export_favorite_paths">Xuất mục đã thích</string>
-    <string name="import_favorite_paths">Nhập mục đã thích</string>
     <string name="paths_imported_successfully">Đã nhập đường dẫn thành công</string>
     <string name="media_management_prompt">Để đảm bảo rằng tất cả các thao tác với tệp hoạt động đáng tin cậy, vui lòng đặt ứng dụng này làm ứng dụng Quản lý phương tiện trong cài đặt thiết bị của bạn.</string>
     <string name="password_protect_excluded">Bảo vệ các thư mục bỏ qua bằng mật khẩu</string>

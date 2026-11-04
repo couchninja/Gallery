@@ -164,7 +164,6 @@
     <string name="allow_zooming_videos">காணொளிகளை இரட்டைத் தட்டிப் பெரிதாக்க அனுமதி</string>
     <string name="folder_thumbnail_style">கோப்புறை சிறுபட பாணி</string>
     <string name="file_thumbnail_style">கோப்பு சிறுபட பாணி</string>
-    <string name="mark_favorite_items">அபிமானவையைக் குறி</string>
     <string name="thumbnail_spacing">சிறுபட இடைவெளி</string>
     <string name="show_file_count_line">கோப்பு எண்ணிக்கையை தனி வரியில் காட்டு</string>
     <string name="show_file_count_brackets">கோப்பு எண்ணிக்கையை அடைப்புக்குறிக்குள் காட்டு</string>
@@ -172,7 +171,6 @@
     <string name="limit_folder_title">நீண்ட அடைவு தலைப்புகளை 1 வரிக்கு வரம்பிடு</string>
     <string name="square">சதுரம்</string>
     <string name="rounded_corners">மழுங்கையான மூலைகள்</string>
-    <string name="export_favorite_paths">பிடித்த கோப்பு பாதைகளை ஏற்றுமதி செய்</string>
     <string name="thumbnails">சிறுபடங்கள்</string>
     <string name="fullscreen_media">முழுத்திரை ஊடகம்</string>
     <string name="extended_details">நீடித்த விவரங்கள்</string>
@@ -240,7 +238,6 @@
     <string name="on_video_tap">வீடியோவைத் தட்டும்போது</string>
     <string name="open_in_app_player">ஆப்ச் பிளேயரைத் திறக்கவும்</string>
     <string name="open_system_default_player">இயல்புநிலை பிளேயர் பயன்பாட்டைத் திறக்கவும்</string>
-    <string name="import_favorite_paths">பிடித்தவைகளை இறக்குமதி செய்யவும்</string>
     <string name="paths_imported_successfully">பாதைகள் வெற்றிகரமாக இறக்குமதி செய்யப்பட்டன</string>
     <string name="media_management_prompt">அனைத்து கோப்பு செயல்பாடுகளும் நம்பகத்தன்மையுடன் செயல்படுவதை உறுதிசெய்ய, உங்கள் சாதன அமைப்புகளில் இந்த பயன்பாட்டை மீடியா மேலாண்மை பயன்பாடாக மாற்றவும்.</string>
     <string name="password_protect_excluded">கடவுச்சொல் விலக்கப்பட்ட கோப்புறை தெரிவுநிலையைப் பாதுகாக்கிறது</string>

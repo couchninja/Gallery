@@ -62,7 +62,6 @@ import org.fossify.commons.extensions.recycleBinPath
 import org.fossify.commons.extensions.sdCardPath
 import org.fossify.commons.extensions.toast
 import org.fossify.commons.helpers.AlphanumericComparator
-import org.fossify.commons.helpers.FAVORITES
 import org.fossify.commons.helpers.NOMEDIA
 import org.fossify.commons.helpers.SORT_BY_COUNT
 import org.fossify.commons.helpers.SORT_BY_CUSTOM
@@ -112,12 +111,10 @@ import org.fossify.gallery.helpers.TYPE_SVGS
 import org.fossify.gallery.helpers.TYPE_VIDEOS
 import org.fossify.gallery.interfaces.MediaMetadataDao
 import org.fossify.gallery.interfaces.DirectoryDao
-import org.fossify.gallery.interfaces.FavoritesDao
 import org.fossify.gallery.interfaces.MediumDao
 import org.fossify.gallery.interfaces.WidgetsDao
 import org.fossify.gallery.models.AlbumCover
 import org.fossify.gallery.models.Directory
-import org.fossify.gallery.models.Favorite
 import org.fossify.gallery.models.Medium
 import org.fossify.gallery.models.ThumbnailItem
 import org.fossify.gallery.svg.SvgSoftwareLayerSetter
@@ -145,9 +142,6 @@ val Context.mediaDB: MediumDao get() = GalleryDatabase.getInstance(applicationCo
 
 val Context.directoryDB: DirectoryDao
     get() = GalleryDatabase.getInstance(applicationContext).DirectoryDao()
-
-val Context.favoritesDB: FavoritesDao
-    get() = GalleryDatabase.getInstance(applicationContext).FavoritesDao()
 
 val Context.mediaMetadataDB: MediaMetadataDao
     get() = GalleryDatabase.getInstance(applicationContext).MediaMetadataDao()
@@ -365,7 +359,7 @@ fun Context.getDirectParentSubfolders(
     val foldersWithoutMediaFiles = ArrayList<String>()
 
     for (path in folders) {
-        if (path == RECYCLE_BIN || path == FAVORITES) {
+        if (path == RECYCLE_BIN) {
             continue
         }
 
@@ -427,10 +421,6 @@ fun Context.getDirectParentSubfolders(
 
     if (currentPathPrefix.isEmpty() && folders.contains(RECYCLE_BIN)) {
         currentPaths.add(RECYCLE_BIN)
-    }
-
-    if (currentPathPrefix.isEmpty() && folders.contains(FAVORITES)) {
-        currentPaths.add(FAVORITES)
     }
 
     if (folders.size == currentPaths.size) {
@@ -594,7 +584,6 @@ fun Context.getFolderNameFromPath(path: String): String {
         internalStoragePath -> getString(org.fossify.commons.R.string.internal)
         sdCardPath -> getString(org.fossify.commons.R.string.sd_card)
         otgPath -> getString(org.fossify.commons.R.string.usb)
-        FAVORITES -> getString(org.fossify.commons.R.string.favorites)
         RECYCLE_BIN -> getString(org.fossify.commons.R.string.recycle_bin)
         else -> path.getFilenameFromPath()
     }
@@ -934,7 +923,6 @@ private fun Context.loadAllCachedVisibleMedia(onStatus: ((String) -> Unit)? = nu
         return parentVisible.getOrPut(parent) {
             !config.isFolderProtected(parent)
                 && parent != RECYCLE_BIN
-                && parent != FAVORITES
                 && parent.shouldFolderBeVisible(
                     excludedPaths = excludedPaths,
                     includedPaths = includedPaths,
@@ -956,9 +944,7 @@ private fun Context.loadCachedMediaList(
     onStatus: ((String) -> Unit)? = null,
 ): ArrayList<Medium> {
     var media = ArrayList<Medium>()
-    if (path == FAVORITES) {
-        media.addAll(mediaDB.getFavorites())
-    } else if (path == RECYCLE_BIN) {
+    if (path == RECYCLE_BIN) {
         media.addAll(getUpdatedDeletedMedia())
     } else if (path.isEmpty()) {
         media.addAll(loadAllCachedVisibleMedia(onStatus))
@@ -1016,7 +1002,7 @@ private fun Context.applyDbCaptureTimesForSort(media: ArrayList<Medium>, path: S
 
     val metadataEntries = try {
         when {
-            path.isEmpty() || path == FAVORITES -> mediaMetadataDB.getAll()
+            path.isEmpty() -> mediaMetadataDB.getAll()
             else -> mediaMetadataDB.getFromParent(path)
         }
     } catch (_: Exception) {
@@ -1052,12 +1038,6 @@ private fun Context.pruneMissingCachedMedia(media: List<Medium>) {
             deleteDBPath(it.path)
         } else {
             deleteMediumWithPath(it.path)
-            if (it.isFavorite) {
-                try {
-                    favoritesDB.deleteFavoritePath(it.path)
-                } catch (ignored: Exception) {
-                }
-            }
         }
     }
 
@@ -1090,7 +1070,6 @@ fun Context.buildGroupedMediaFromCache(
     if (config.showExifRatings && media.isNotEmpty()) {
         val ratings = when {
             path.isEmpty() -> mediaFetcher.getExifRatings()
-            path == FAVORITES -> mediaFetcher.getExifRatings()
             else -> mediaFetcher.getFolderExifRatings(path)
         }
         applyExifRatingsToMedia(media, ratings)
@@ -1133,8 +1112,7 @@ fun Context.removeInvalidDBDirectories(dirs: ArrayList<Directory>? = null) {
     val dirsToCheck = dirs ?: directoryDB.getAll()
     val OTGPath = config.OTGPath
     dirsToCheck.filter {
-        !it.areFavorites()
-                && !it.isRecycleBin()
+        !it.isRecycleBin()
                 && !getDoesFilePathExist(it.path, OTGPath)
                 && it.path != config.tempFolderPath
     }.forEach {
@@ -1150,7 +1128,6 @@ fun Context.updateDBMediaPath(oldPath: String, newPath: String) {
     val newParentPath = newPath.getParentPath()
     try {
         mediaDB.updateMedium(newFilename, newPath, newParentPath, oldPath)
-        favoritesDB.updateFavorite(newFilename, newPath, newParentPath, oldPath)
     } catch (ignored: Exception) {
     }
 }
@@ -1175,30 +1152,6 @@ fun Context.getOTGFolderChildren(path: String) = getDocumentFile(path)?.listFile
 
 fun Context.getOTGFolderChildrenNames(path: String): MutableList<String?>? {
     return getOTGFolderChildren(path)?.map { it.name }?.toMutableList()
-}
-
-fun Context.getFavoritePaths(): ArrayList<String> {
-    return try {
-        favoritesDB.getValidFavoritePaths() as ArrayList<String>
-    } catch (e: Exception) {
-        ArrayList()
-    }
-}
-
-fun Context.getFavoriteFromPath(path: String): Favorite {
-    return Favorite(null, path, path.getFilenameFromPath(), path.getParentPath())
-}
-
-fun Context.updateFavorite(path: String, isFavorite: Boolean) {
-    try {
-        if (isFavorite) {
-            favoritesDB.insert(getFavoriteFromPath(path))
-        } else {
-            favoritesDB.deleteFavoritePath(path)
-        }
-    } catch (e: Exception) {
-        toast(org.fossify.commons.R.string.unknown_error_occurred)
-    }
 }
 
 // remove the "recycle_bin" from the file path prefix, replace it with real bin path /data/user...
@@ -1325,7 +1278,6 @@ fun Context.addPathToDB(path: String) {
         }
 
         try {
-            val isFavorite = favoritesDB.isFavorite(path)
             val videoDuration = if (type == TYPE_VIDEOS) getDuration(path) ?: 0 else 0
             val medium = Medium(
                 id = null,
@@ -1337,7 +1289,6 @@ fun Context.addPathToDB(path: String) {
                 size = File(path).length(),
                 type = type,
                 videoDuration = videoDuration,
-                isFavorite = isFavorite,
                 deletedTS = 0L,
                 mediaStoreId = 0L
             )
@@ -1383,7 +1334,7 @@ fun Context.createDirectoryFromMedia(
     }
 
     val isSortingAscending = config.directorySorting.isSortingAscending()
-    val defaultMedium = Medium(0, "", "", "", 0L, 0L, 0L, 0, 0, false, 0L, 0L)
+    val defaultMedium = Medium(0, "", "", "", 0L, 0L, 0L, 0, 0, 0L, 0L)
     val firstItem = curMedia.firstOrNull() ?: defaultMedium
     val lastItem = curMedia.lastOrNull() ?: defaultMedium
     val dirName = checkAppendingHidden(path, hiddenString, includedFolders, noMediaFolders)
@@ -1484,7 +1435,6 @@ fun Context.updateDirectoryPath(path: String) {
     val metadataCache = mediaFetcher.getFolderMetadataCache(path)
     val dateTakens = metadataCache.dateTakens
     val exifRatings = metadataCache.exifRatings
-    val favoritePaths = getFavoritePaths()
     val curMedia = mediaFetcher.getFilesFrom(
         curPath = path,
         isPickImage = getImagesOnly,
@@ -1492,7 +1442,6 @@ fun Context.updateDirectoryPath(path: String) {
         getProperDateTaken = getProperDateTaken,
         getProperLastModified = getProperLastModified,
         getProperFileSize = getProperFileSize,
-        favoritePaths = favoritePaths,
         getVideoDurations = false,
         lastModifieds = lastModifieds,
         dateTakens = dateTakens,

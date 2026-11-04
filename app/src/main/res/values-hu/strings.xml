@@ -183,7 +183,6 @@
     <string name="allow_zooming_videos">Videók dupla koppintással történő nagyításának engedélyezése</string>
     <string name="folder_thumbnail_style">Mappák bélyegképének stílusa</string>
     <string name="file_thumbnail_style">Fájlok bélyegképének stílusa</string>
-    <string name="mark_favorite_items">Kedvenc elemek megjelölése</string>
     <string name="thumbnail_spacing">Bélyegképek térköze</string>
     <string name="show_file_count_line">Fájlok számának megjelenítése külön sorban</string>
     <string name="show_file_count_brackets">Fájlok számának megjelenítése zárójelben</string>
@@ -191,8 +190,6 @@
     <string name="limit_folder_title">Hosszú mappanevek egy sorra korlátozása</string>
     <string name="square">Négyzet</string>
     <string name="rounded_corners">Lekerekített sarkok</string>
-    <string name="export_favorite_paths">Kedvencek exportálása</string>
-    <string name="import_favorite_paths">Kedvencek importálása</string>
     <string name="paths_imported_successfully">A fájlútvonalak sikeresen importálva</string>
     <string name="media_management_prompt">Hogy megbízhatóan működjenek a fájlműveletek, győződjön meg róla, hogy ez az alkalmazás egy Médiakezelő alkalmazás az eszközbeállításokban.</string>
     <string name="password_protect_excluded">Jelszóval védi a kizárt mappák láthatóságát</string>
