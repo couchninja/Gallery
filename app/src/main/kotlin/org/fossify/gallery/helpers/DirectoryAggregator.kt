@@ -5,9 +5,10 @@ import org.fossify.commons.helpers.SORT_BY_DATE_MODIFIED
 import org.fossify.commons.helpers.SORT_BY_SIZE
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.createDirectoryFromMedia
+import org.fossify.gallery.extensions.directoryDB
 import org.fossify.gallery.extensions.getNoMediaFoldersSync
 import org.fossify.gallery.extensions.mediaFilesDB
-import org.fossify.gallery.extensions.updateDBDirectory
+import org.fossify.gallery.models.Directory
 import org.fossify.gallery.models.Medium
 
 /** Rebuilds the `directories` table from visible rows in `media_files`. */
@@ -28,7 +29,7 @@ object DirectoryAggregator {
             getProperFileSize = config.directorySorting and SORT_BY_SIZE != 0,
             noMediaFolders = context.getNoMediaFoldersSync(),
         )
-        context.updateDBDirectory(directory)
+        context.directoryDB.insert(directory)
     }
 
     fun rebuild(context: Context) {
@@ -69,12 +70,13 @@ object DirectoryAggregator {
         val getProperFileSize = config.directorySorting and SORT_BY_SIZE != 0
 
         val fetcher = MediaFetcher(context)
+        val directories = ArrayList<Directory>(byParent.size)
         for ((parentPath, media) in byParent) {
             if (media.isEmpty()) {
                 continue
             }
             fetcher.sortMedia(media, config.getFolderSorting(parentPath))
-            val directory = context.createDirectoryFromMedia(
+            directories += context.createDirectoryFromMedia(
                 path = parentPath,
                 curMedia = media,
                 albumCovers = albumCovers,
@@ -83,7 +85,7 @@ object DirectoryAggregator {
                 getProperFileSize = getProperFileSize,
                 noMediaFolders = noMediaFolders,
             )
-            context.updateDBDirectory(directory)
         }
+        context.directoryDB.insertAll(directories)
     }
 }

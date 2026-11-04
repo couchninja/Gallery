@@ -12,6 +12,7 @@ import android.os.Looper
 import android.provider.MediaStore
 import android.util.Log
 import org.fossify.commons.helpers.isRPlus
+import org.fossify.gallery.extensions.directoryDB
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -168,7 +169,7 @@ object LibraryCrawlCoordinator {
                 val result = MediaStoreCrawler(app).crawl(scope, deltaAllowed) { done, total ->
                     publish(CrawlProgress(CrawlProgress.Worker.MEDIA_STORE, true, done, total, folderOf(scope)))
                 }
-                if (result.changedRows > 0 || result.removedRows > 0) {
+                if (result.changedRows > 0 || result.removedRows > 0 || app.directoryDB.count() == 0) {
                     runCatching { DirectoryAggregator.rebuild(app) }
                     notifyLibraryChanged()
                 }
@@ -196,7 +197,7 @@ object LibraryCrawlCoordinator {
                 if (result.mediaStoreLagging.isNotEmpty()) {
                     MediaStoreNudger.forLagging(app, result.mediaStoreLagging)
                 }
-                if (result.changedRows > 0 || result.removedRows > 0) {
+                if (result.changedRows > 0 || result.removedRows > 0 || app.directoryDB.count() == 0) {
                     runCatching { DirectoryAggregator.rebuild(app) }
                     notifyLibraryChanged()
                 }
