@@ -721,7 +721,11 @@ class MediaAdapter(
 
     private fun getItemWithKey(key: Int): Medium? = media.firstOrNull { (it as? Medium)?.path?.hashCode() == key } as? Medium
 
-    fun updateMedia(newMedia: ArrayList<ThumbnailItem>) {
+    /**
+     * [diff] keeps scroll position and animates small changes such as crawl refreshes. Pass false when most of the list
+     * changes (switching grid views): DiffUtil is O(N·D) on the main thread and takes seconds on ~30k items.
+     */
+    fun updateMedia(newMedia: ArrayList<ThumbnailItem>, diff: Boolean = true) {
         LoadTimer.section("updateMedia.diffAndNotify") {
             val thumbnailItems = newMedia.clone() as ArrayList<ThumbnailItem>
             if (thumbnailItems.hashCode() == currentMediaHash) {
@@ -731,7 +735,7 @@ class MediaAdapter(
                 }
                 return@section
             }
-            val diff = ThumbnailListDiffUtil.diffMedia(media, thumbnailItems)
+            val diffResult = if (diff) ThumbnailListDiffUtil.diffMedia(media, thumbnailItems) else null
             currentMediaHash = thumbnailItems.hashCode()
             media = thumbnailItems
             val hadSelection = selectedKeys.isNotEmpty()
@@ -745,7 +749,11 @@ class MediaAdapter(
                     actMode?.invalidate()
                 }
             }
-            diff.dispatchUpdatesTo(this)
+            if (diffResult != null) {
+                diffResult.dispatchUpdatesTo(this)
+            } else {
+                notifyDataSetChanged()
+            }
         }
     }
 

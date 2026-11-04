@@ -397,7 +397,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         if (mStoredShouldShowHidden != config.shouldShowHidden) {
             mStoredShouldShowHidden = config.shouldShowHidden
-            applyCurrentThumbnailGridView()
+            applyCurrentThumbnailGridView(diff = false)
         }
 
         binding.mediaFastscroller.updateColors(primaryColor)
@@ -1497,7 +1497,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             }
         } else {
             refreshStickyUnratedPathsFromRawMedia()
-            applyCurrentThumbnailGridView()
+            applyCurrentThumbnailGridView(diff = false)
         }
     }
 
@@ -1512,7 +1512,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
     }
 
-    private fun applyCurrentThumbnailGridView() {
+    private fun applyCurrentThumbnailGridView(diff: Boolean = true) {
         if (mRawMedia.isEmpty()) {
             return
         }
@@ -1522,7 +1522,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             if (getMediaAdapter() == null) {
                 setupAdapter()
             } else {
-                getMediaAdapter()?.updateMedia(mMedia)
+                getMediaAdapter()?.updateMedia(mMedia, diff)
                 handleGridSpacing()
             }
         } else {
