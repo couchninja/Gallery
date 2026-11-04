@@ -7,6 +7,7 @@ import androidx.room.Query
 import androidx.room.Transaction
 import androidx.room.Update
 import org.fossify.gallery.models.MediaFile
+import org.fossify.gallery.models.MediaFileListRow
 import org.fossify.gallery.models.TaggedPathRow
 
 @Dao
@@ -42,11 +43,35 @@ interface MediaFileDao {
     @Query("SELECT * FROM media_files WHERE deleted_ts = 0")
     fun getActive(): List<MediaFile>
 
+    @Query(
+        """SELECT id, full_path, filename, parent_path, type, deleted_ts, original_path, hidden_reason,
+        ms_id, ms_size, ms_date_modified, ms_date_taken, ms_duration, ms_is_pending, ms_is_trashed, ms_state,
+        fs_size, fs_mtime_ms, fs_state, bytes_date_taken, bytes_date_taken_status, xmp_rating, filename_date_taken,
+        bytes_video_duration FROM media_files WHERE deleted_ts = 0"""
+    )
+    fun getActiveListRows(): List<MediaFileListRow>
+
     @Query("SELECT * FROM media_files WHERE deleted_ts = 0 AND parent_path = :parentPath COLLATE NOCASE")
     fun getActiveInFolder(parentPath: String): List<MediaFile>
 
+    @Query(
+        """SELECT id, full_path, filename, parent_path, type, deleted_ts, original_path, hidden_reason,
+        ms_id, ms_size, ms_date_modified, ms_date_taken, ms_duration, ms_is_pending, ms_is_trashed, ms_state,
+        fs_size, fs_mtime_ms, fs_state, bytes_date_taken, bytes_date_taken_status, xmp_rating, filename_date_taken,
+        bytes_video_duration FROM media_files WHERE deleted_ts = 0 AND parent_path = :parentPath COLLATE NOCASE"""
+    )
+    fun getActiveInFolderListRows(parentPath: String): List<MediaFileListRow>
+
     @Query("SELECT * FROM media_files WHERE deleted_ts != 0")
     fun getBinned(): List<MediaFile>
+
+    @Query(
+        """SELECT id, full_path, filename, parent_path, type, deleted_ts, original_path, hidden_reason,
+        ms_id, ms_size, ms_date_modified, ms_date_taken, ms_duration, ms_is_pending, ms_is_trashed, ms_state,
+        fs_size, fs_mtime_ms, fs_state, bytes_date_taken, bytes_date_taken_status, xmp_rating, filename_date_taken,
+        bytes_video_duration FROM media_files WHERE deleted_ts != 0"""
+    )
+    fun getBinnedListRows(): List<MediaFileListRow>
 
     @Query("SELECT * FROM media_files WHERE deleted_ts != 0 AND deleted_ts < :beforeTs")
     fun getBinnedOlderThan(beforeTs: Long): List<MediaFile>

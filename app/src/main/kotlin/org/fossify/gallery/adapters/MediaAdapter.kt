@@ -21,6 +21,7 @@ import org.fossify.commons.activities.BaseSimpleActivity
 import org.fossify.commons.adapters.MyRecyclerViewAdapter
 import org.fossify.gallery.extensions.showMediaProperties
 import org.fossify.gallery.helpers.LoadTimer
+import org.fossify.gallery.helpers.ThumbnailListDiffUtil
 import org.fossify.commons.dialogs.RenameDialog
 import org.fossify.commons.dialogs.RenameItemDialog
 import org.fossify.commons.extensions.applyColorFilter
@@ -721,29 +722,30 @@ class MediaAdapter(
     private fun getItemWithKey(key: Int): Medium? = media.firstOrNull { (it as? Medium)?.path?.hashCode() == key } as? Medium
 
     fun updateMedia(newMedia: ArrayList<ThumbnailItem>) {
-        LoadTimer.section("updateMedia.hashAndNotify") {
+        LoadTimer.section("updateMedia.diffAndNotify") {
             val thumbnailItems = newMedia.clone() as ArrayList<ThumbnailItem>
-            if (thumbnailItems.hashCode() != currentMediaHash) {
-                currentMediaHash = thumbnailItems.hashCode()
-                media = thumbnailItems
-                val hadSelection = selectedKeys.isNotEmpty()
-                if (hadSelection) {
-                    val validKeys = thumbnailItems.filterIsInstance<Medium>()
-                        .mapTo(HashSet()) { it.path.hashCode() }
-                    selectedKeys.retainAll(validKeys)
-                    if (selectedKeys.isEmpty()) {
-                        finishActMode()
-                    } else {
-                        actMode?.invalidate()
-                    }
-                }
-                notifyDataSetChanged()
-            } else {
+            if (thumbnailItems.hashCode() == currentMediaHash) {
                 val changedPaths = syncExifRatingsFrom(thumbnailItems.filterIsInstance<Medium>())
                 if (changedPaths.isNotEmpty()) {
                     notifyExifRatingPathsChanged(changedPaths)
                 }
+                return@section
             }
+            val diff = ThumbnailListDiffUtil.diffMedia(media, thumbnailItems)
+            currentMediaHash = thumbnailItems.hashCode()
+            media = thumbnailItems
+            val hadSelection = selectedKeys.isNotEmpty()
+            if (hadSelection) {
+                val validKeys = thumbnailItems.filterIsInstance<Medium>()
+                    .mapTo(HashSet()) { it.path.hashCode() }
+                selectedKeys.retainAll(validKeys)
+                if (selectedKeys.isEmpty()) {
+                    finishActMode()
+                } else {
+                    actMode?.invalidate()
+                }
+            }
+            diff.dispatchUpdatesTo(this)
         }
     }
 

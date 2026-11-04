@@ -125,7 +125,7 @@ object LibraryCrawlCoordinator {
     fun readNow(path: String, callback: (xmpChanged: Boolean) -> Unit) {
         readerExecutor.execute {
             val changed = runCatching { MetadataReader(app).readNow(PathNormalizer.normalize(path)) }.getOrDefault(false)
-            main.post { callback(changed) }
+            callback(changed)
         }
     }
 

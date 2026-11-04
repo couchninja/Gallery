@@ -34,14 +34,14 @@ object MediaFileQuery {
         )
         val reasonResolver = HiddenReasonResolver(context.getNoMediaFoldersSync())
 
-        val rows = when {
-            path == RECYCLE_BIN -> context.mediaFilesDB.getBinned()
-            path.isEmpty() -> context.mediaFilesDB.getActive()
+        val listRows = when {
+            path == RECYCLE_BIN -> context.mediaFilesDB.getBinnedListRows()
+            path.isEmpty() -> context.mediaFilesDB.getActiveListRows()
             else -> {
                 val folders = foldersToLoad(path, config.filterMedia)
                 folders.flatMap { folder ->
                     try {
-                        context.mediaFilesDB.getActiveInFolder(folder)
+                        context.mediaFilesDB.getActiveInFolderListRows(folder)
                     } catch (_: Exception) {
                         emptyList()
                     }
@@ -49,8 +49,8 @@ object MediaFileQuery {
             }
         }
 
-        val media = ArrayList<Medium>(rows.size)
-        for (row in rows) {
+        val media = ArrayList<Medium>(listRows.size)
+        for (row in listRows.map { it.toMediaFile() }) {
             if (!PresenceRules.isVisible(row)) {
                 continue
             }

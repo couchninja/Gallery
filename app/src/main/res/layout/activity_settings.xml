@@ -287,6 +287,14 @@
                     android:layout_height="wrap_content"
                     android:text="@string/show_hidden_items" />
 
+                <org.fossify.commons.views.MyTextView
+                    android:id="@+id/settings_show_hidden_items_summary"
+                    style="@style/SettingsTextValueStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_below="@id/settings_show_hidden_items"
+                    android:text="@string/show_hidden_items_summary" />
+
             </RelativeLayout>
 
             <RelativeLayout

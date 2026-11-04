@@ -1125,7 +1125,8 @@ fun Context.parseFileChannel(
     }
 }
 
-fun Context.addPathToDB(path: String) {
+/** Triggers a scoped crawl and optional MediaStore nudge for one path (e.g. from [RefreshMediaReceiver]). */
+fun Context.requestLibraryRescanForPath(path: String) {
     ensureBackgroundThread {
         if (!getDoesFilePathExist(path)) {
             return@ensureBackgroundThread

@@ -201,7 +201,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     companion object {
         private const val REQUEST_VIEW_VIDEO = 1
         private const val SAVED_PATH = "current_path"
-        private const val XMP_METADATA_LOAD_DELAY_MS = 150L
+        private const val XMP_METADATA_LOAD_DELAY_MS = 300L
     }
 
     private var mPath = ""
@@ -1233,7 +1233,9 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         if (mViewerXmpTagsPath != medium.path) {
             bindViewerXmpTags(emptyList())
         }
-        mXmpMetadataLoadRunnable = Runnable { loadXmpMetadataAsync(medium, generation) }
+        mXmpMetadataLoadRunnable = Runnable {
+            runViewerXmpIo { loadXmpMetadataAsync(medium, generation) }
+        }
         binding.viewPager.postDelayed(mXmpMetadataLoadRunnable, XMP_METADATA_LOAD_DELAY_MS)
     }
 
@@ -1242,6 +1244,9 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun loadXmpMetadataAsync(medium: Medium, generation: Int) {
+        if (generation != mXmpMetadataGeneration) {
+            return
+        }
         if (mediaFilesDB.countActive() > 0) {
             val tags = XmpTagIndex.getTags(medium.path)
             runOnUiThread {
@@ -1256,13 +1261,16 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             }
             if (config.saveViewerMetadataReads) {
                 LibraryCrawlCoordinator.readNow(medium.path) { _ ->
+                    if (generation != mXmpMetadataGeneration) {
+                        return@readNow
+                    }
+                    val row = mediaFilesDB.getByPath(medium.path) ?: return@readNow
+                    medium.exifRating = row.xmpRating
+                    val freshTags = MediaMetadata.decodeTags(row.xmpTags)
                     runOnUiThread {
                         if (generation != mXmpMetadataGeneration || isDestroyed) {
                             return@runOnUiThread
                         }
-                        val row = mediaFilesDB.getByPath(medium.path) ?: return@runOnUiThread
-                        medium.exifRating = row.xmpRating
-                        val freshTags = MediaMetadata.decodeTags(row.xmpTags)
                         if (config.bottomActions) {
                             bindViewerExifRating(getViewerExifRatingBar(), row.xmpRating)
                             bindViewerExifFavoriteHeart(getViewerExifFavoriteHeart(), freshTags)
@@ -1273,22 +1281,17 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             }
             return
         }
-        mXmpMetadataExecutor.execute {
-            if (generation != mXmpMetadataGeneration) {
-                return@execute
+        val metadata = loadXmpMetadata(medium.path)
+        medium.exifRating = metadata.rating
+        runOnUiThread {
+            if (generation != mXmpMetadataGeneration || isDestroyed) {
+                return@runOnUiThread
             }
-            val metadata = loadXmpMetadata(medium.path)
-            medium.exifRating = metadata.rating
-            runOnUiThread {
-                if (generation != mXmpMetadataGeneration || isDestroyed) {
-                    return@runOnUiThread
-                }
-                if (config.bottomActions) {
-                    bindViewerExifRating(getViewerExifRatingBar(), metadata.rating)
-                    bindViewerExifFavoriteHeart(getViewerExifFavoriteHeart(), metadata.tags)
-                }
-                bindViewerXmpTags(metadata.tags, medium.path)
+            if (config.bottomActions) {
+                bindViewerExifRating(getViewerExifRatingBar(), metadata.rating)
+                bindViewerExifFavoriteHeart(getViewerExifFavoriteHeart(), metadata.tags)
             }
+            bindViewerXmpTags(metadata.tags, medium.path)
         }
     }
 

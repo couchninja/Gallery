@@ -23,6 +23,7 @@ import org.fossify.commons.adapters.MyRecyclerViewAdapter
 import org.fossify.commons.dialogs.ConfirmationDialog
 import org.fossify.commons.dialogs.FolderLockingNoticeDialog
 import org.fossify.gallery.extensions.showMediaProperties
+import org.fossify.gallery.helpers.ThumbnailListDiffUtil
 import org.fossify.commons.dialogs.RenameItemDialog
 import org.fossify.commons.dialogs.RenameItemsDialog
 import org.fossify.commons.dialogs.SecurityDialog
@@ -782,13 +783,15 @@ class DirectoryAdapter(
 
     fun updateDirs(newDirs: ArrayList<Directory>) {
         val directories = newDirs.clone() as ArrayList<Directory>
-        if (directories.hashCode() != currentDirectoriesHash) {
-            currentDirectoriesHash = directories.hashCode()
-            dirs = directories
-            fillLockedFolders()
-            notifyDataSetChanged()
-            finishActMode()
+        if (directories.hashCode() == currentDirectoriesHash) {
+            return
         }
+        val diff = ThumbnailListDiffUtil.diffDirectories(dirs, directories)
+        currentDirectoriesHash = directories.hashCode()
+        dirs = directories
+        fillLockedFolders()
+        diff.dispatchUpdatesTo(this)
+        finishActMode()
     }
 
     fun updateAnimateGifs(animateGifs: Boolean) {

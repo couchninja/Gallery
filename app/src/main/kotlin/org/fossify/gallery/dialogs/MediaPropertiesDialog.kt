@@ -23,6 +23,9 @@ import org.fossify.commons.helpers.SORT_BY_DATE_MODIFIED
 import org.fossify.gallery.helpers.BytesDateStatus
 import org.fossify.gallery.helpers.CaptureTimeReader
 import org.fossify.gallery.helpers.MediaFileResolver
+import org.fossify.gallery.helpers.PresenceState
+import org.fossify.gallery.models.MediaFile
+import org.fossify.gallery.models.MediaMetadata
 import java.io.File
 import java.io.InputStream
 import java.util.*
@@ -275,27 +278,10 @@ class MediaPropertiesDialog : BasePropertiesDialog {
         val preferMsModified = cfg.getFolderSorting(path.getParentPath()) and SORT_BY_DATE_MODIFIED != 0
         val lastModified = MediaFileResolver.resolveLastModified(row, preferMsModified)
         val resolvedDate = MediaFileResolver.resolveDateTaken(row, useFilenameDates, lastModified)
+        val live = queryLiveMediaStore(path)
 
         mActivity.runOnUiThread {
             addProperty(GalleryR.string.properties_sources, "")
-            addProperty(
-                GalleryR.string.date_taken_bytes,
-                formatIndexedDate(row.bytesDateTaken, row.bytesDateTakenStatus == BytesDateStatus.FOUND),
-            )
-            addProperty(
-                GalleryR.string.date_taken_mediastore,
-                formatIndexedDate(row.msDateTaken, row.msDateTaken != 0L),
-            )
-            if (useFilenameDates) {
-                addProperty(
-                    GalleryR.string.date_taken_filename,
-                    formatIndexedDate(row.filenameDateTaken, row.filenameDateTaken != 0L),
-                )
-            }
-            addProperty(
-                GalleryR.string.rating_xmp,
-                if (row.xmpRating > 0) row.xmpRating.toString() else mActivity.getString(GalleryR.string.value_unknown),
-            )
             addProperty(
                 GalleryR.string.size_filesystem,
                 if (row.fsSize > 0L) row.fsSize.formatSize() else mActivity.getString(GalleryR.string.value_unknown),
@@ -304,6 +290,38 @@ class MediaPropertiesDialog : BasePropertiesDialog {
                 GalleryR.string.size_mediastore,
                 if (row.msSize > 0L) row.msSize.formatSize() else mActivity.getString(GalleryR.string.value_unknown),
             )
+            live?.size?.let {
+                addProperty(GalleryR.string.live_mediastore_size, it.formatSize())
+            }
+            addProperty(
+                GalleryR.string.last_modified_filesystem,
+                if (row.fsMtimeMs > 0L) row.fsMtimeMs.formatDate(mActivity) else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.last_modified_filesystem_ctime,
+                if (row.fsCtimeMs > 0L) row.fsCtimeMs.formatDate(mActivity) else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.inode_filesystem,
+                if (row.fsInode != 0L) row.fsInode.toString() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.date_taken_bytes,
+                formatIndexedDate(row.bytesDateTaken, row.bytesDateTakenStatus == BytesDateStatus.FOUND),
+            )
+            addProperty(
+                GalleryR.string.date_taken_mediastore,
+                formatIndexedDate(row.msDateTaken, row.msDateTaken != 0L),
+            )
+            live?.dateTakenMs?.let {
+                addProperty(GalleryR.string.live_mediastore_date_taken, it.formatDate(mActivity))
+            }
+            if (useFilenameDates) {
+                addProperty(
+                    GalleryR.string.date_taken_filename,
+                    formatIndexedDate(row.filenameDateTaken, row.filenameDateTaken != 0L),
+                )
+            }
             addProperty(
                 GalleryR.string.coalesced_date_taken,
                 if (resolvedDate.millis != 0L) {
@@ -312,6 +330,95 @@ class MediaPropertiesDialog : BasePropertiesDialog {
                     mActivity.getString(GalleryR.string.value_unknown)
                 },
             )
+            addProperty(GalleryR.string.coalesced_date_taken_source, resolvedDate.source.name.lowercase(Locale.getDefault()))
+            addProperty(
+                GalleryR.string.rating_xmp,
+                if (row.xmpRating > 0) row.xmpRating.toString() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            val tags = MediaMetadata.decodeTags(row.xmpTags)
+            addProperty(
+                GalleryR.string.xmp_tags_property,
+                if (tags.isEmpty()) mActivity.getString(GalleryR.string.value_unknown) else tags.joinToString(", "),
+            )
+            addProperty(
+                GalleryR.string.ms_id_property,
+                if (row.msId != 0L) row.msId.toString() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(
+                GalleryR.string.ms_generation_property,
+                if (row.msGenerationModified != 0L) row.msGenerationModified.toString() else mActivity.getString(GalleryR.string.value_unknown),
+            )
+            addProperty(GalleryR.string.presence_filesystem, formatPresence(row.fsState, row.fsCheckedAt))
+            addProperty(GalleryR.string.presence_mediastore, formatPresence(row.msState, row.msCheckedAt))
+            addProperty(
+                GalleryR.string.bytes_read_snapshot,
+                formatBytesReadSnapshot(row),
+            )
+            addProperty(
+                GalleryR.string.metadata_dirty_flag,
+                if (row.metadataDirty) mActivity.getString(org.fossify.commons.R.string.yes) else mActivity.getString(org.fossify.commons.R.string.no),
+            )
+            addProperty(
+                GalleryR.string.ms_pending_flag,
+                if (row.msIsPending) mActivity.getString(org.fossify.commons.R.string.yes) else mActivity.getString(org.fossify.commons.R.string.no),
+            )
+            addProperty(
+                GalleryR.string.ms_trashed_flag,
+                if (row.msIsTrashed) mActivity.getString(org.fossify.commons.R.string.yes) else mActivity.getString(org.fossify.commons.R.string.no),
+            )
+            live?.dateModifiedMs?.let {
+                addProperty(GalleryR.string.live_mediastore_date_modified, it.formatDate(mActivity))
+            }
+        }
+    }
+
+    private data class LiveMediaStoreValues(val size: Long, val dateModifiedMs: Long, val dateTakenMs: Long)
+
+    private fun queryLiveMediaStore(path: String): LiveMediaStoreValues? {
+        if (path.startsWith("content://")) {
+            return null
+        }
+        val projection = arrayOf(
+            MediaStore.MediaColumns.SIZE,
+            MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.Images.Media.DATE_TAKEN,
+        )
+        val uri = MediaStore.Files.getContentUri("external")
+        val selection = "${MediaStore.MediaColumns.DATA} = ?"
+        val cursor = mActivity.contentResolver.query(uri, projection, selection, arrayOf(path), null) ?: return null
+        return cursor.use {
+            if (!it.moveToFirst()) {
+                return null
+            }
+            val size = it.getLongValue(MediaStore.MediaColumns.SIZE)
+            val modified = it.getLongValue(MediaStore.MediaColumns.DATE_MODIFIED) * 1000L
+            val taken = CaptureTimeReader.normalizeCaptureTimeMillis(it.getLongValue(MediaStore.Images.Media.DATE_TAKEN))
+            LiveMediaStoreValues(size, modified, taken)
+        }
+    }
+
+    private fun formatPresence(state: Int, checkedAt: Long): String {
+        val label = when (state) {
+            PresenceState.PRESENT -> mActivity.getString(GalleryR.string.presence_present)
+            PresenceState.ABSENT -> mActivity.getString(GalleryR.string.presence_absent)
+            else -> mActivity.getString(GalleryR.string.presence_unknown)
+        }
+        val checked = if (checkedAt > 0L) checkedAt.formatDate(mActivity) else mActivity.getString(GalleryR.string.value_unknown)
+        return mActivity.getString(GalleryR.string.presence_checked_at, label, checked)
+    }
+
+    private fun formatBytesReadSnapshot(row: MediaFile): String {
+        if (row.bytesReadSize == 0L && row.bytesReadMtimeMs == 0L) {
+            return mActivity.getString(GalleryR.string.value_unknown)
+        }
+        return buildString {
+            append(row.bytesReadSize.formatSize())
+            append(", mtime ")
+            append(if (row.bytesReadMtimeMs > 0L) row.bytesReadMtimeMs.formatDate(mActivity) else "?")
+            append(", ctime ")
+            append(if (row.bytesReadCtimeMs > 0L) row.bytesReadCtimeMs.formatDate(mActivity) else "?")
+            append(", inode ")
+            append(if (row.bytesReadInode != 0L) row.bytesReadInode else "?")
         }
     }
 
