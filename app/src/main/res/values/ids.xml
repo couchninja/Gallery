@@ -10,4 +10,6 @@
     <item name="thumbnail_view_recycle_bin" type="id" />
     <item name="thumbnail_view_more" type="id" />
     <item name="thumbnail_view_customize" type="id" />
+    <item name="properties_last_modified_mediastore" type="id" />
+    <item name="properties_last_modified_filesystem" type="id" />
 </resources>

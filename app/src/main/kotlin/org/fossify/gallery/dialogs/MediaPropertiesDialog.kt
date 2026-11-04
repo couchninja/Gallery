@@ -16,6 +16,7 @@ import org.fossify.commons.extensions.*
 import org.fossify.commons.helpers.*
 import org.fossify.commons.models.FileDirItem
 import org.fossify.commons.views.MyTextView
+import org.fossify.gallery.R as GalleryR
 import java.io.File
 import java.io.InputStream
 import java.util.*
@@ -87,19 +88,31 @@ class MediaPropertiesDialog : BasePropertiesDialog {
             }
 
             if (!fileDirItem.isDirectory) {
-                val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
-                val uri = MediaStore.Files.getContentUri("external")
-                val selection = "${MediaStore.MediaColumns.DATA} = ?"
-                val selectionArgs = arrayOf(path)
-                val cursor = mActivity.contentResolver.query(uri, projection, selection, selectionArgs, null)
-                cursor?.use {
-                    if (cursor.moveToFirst()) {
-                        val dateModified = cursor.getLongValue(MediaStore.Images.Media.DATE_MODIFIED) * 1000L
-                        updateLastModified(mActivity, mDialogView.root, dateModified)
-                    } else {
-                        updateLastModified(mActivity, mDialogView.root, fileDirItem.getLastModified(mActivity))
+                val filesystemModified = fileDirItem.getLastModified(mActivity)
+                updatePropertyValue(
+                    mActivity,
+                    mDialogView.root,
+                    GalleryR.id.properties_last_modified_filesystem,
+                    filesystemModified.formatDate(mActivity)
+                )
+
+                var mediaStoreLabel = mActivity.getString(GalleryR.string.not_in_mediastore)
+                if (!path.startsWith("content://")) {
+                    val projection = arrayOf(MediaStore.Images.Media.DATE_MODIFIED)
+                    val uri = MediaStore.Files.getContentUri("external")
+                    val selection = "${MediaStore.MediaColumns.DATA} = ?"
+                    val selectionArgs = arrayOf(path)
+                    val cursor = mActivity.contentResolver.query(uri, projection, selection, selectionArgs, null)
+                    cursor?.use {
+                        if (cursor.moveToFirst()) {
+                            val dateModified = cursor.getLongValue(MediaStore.Images.Media.DATE_MODIFIED) * 1000L
+                            if (dateModified != 0L) {
+                                mediaStoreLabel = dateModified.formatDate(mActivity)
+                            }
+                        }
                     }
                 }
+                updatePropertyValue(mActivity, mDialogView.root, GalleryR.id.properties_last_modified_mediastore, mediaStoreLabel)
 
                 val exif = if (isNougatPlus() && mActivity.isPathOnOTG(fileDirItem.path)) {
                     ExifInterface((mActivity as BaseSimpleActivity).getFileInputStreamSync(fileDirItem.path)!!)
@@ -167,7 +180,8 @@ class MediaPropertiesDialog : BasePropertiesDialog {
         if (fileDirItem.isDirectory) {
             addProperty(R.string.last_modified, fileDirItem.getLastModified(mActivity).formatDate(mActivity))
         } else {
-            addProperty(R.string.last_modified, "…", R.id.properties_last_modified)
+            addProperty(GalleryR.string.last_modified_mediastore, "…", GalleryR.id.properties_last_modified_mediastore)
+            addProperty(GalleryR.string.last_modified_filesystem, "…", GalleryR.id.properties_last_modified_filesystem)
             try {
                 addExifProperties(path, mActivity)
             } catch (e: Exception) {
@@ -237,9 +251,9 @@ class MediaPropertiesDialog : BasePropertiesDialog {
         }
     }
 
-    private fun updateLastModified(activity: Activity, view: View, timestamp: Long) {
+    private fun updatePropertyValue(activity: Activity, view: View, propertyId: Int, value: String) {
         activity.runOnUiThread {
-            (view.findViewById<LinearLayout>(R.id.properties_last_modified).findViewById<MyTextView>(R.id.property_value)).text = timestamp.formatDate(activity)
+            (view.findViewById<LinearLayout>(propertyId).findViewById<MyTextView>(R.id.property_value)).text = value
         }
     }
 
