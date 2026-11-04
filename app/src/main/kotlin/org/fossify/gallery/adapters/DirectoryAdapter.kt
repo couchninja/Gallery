@@ -15,7 +15,6 @@ import android.widget.RelativeLayout
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.bumptech.glide.Glide
 import com.google.gson.Gson
 import com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
@@ -112,7 +111,6 @@ class DirectoryAdapter(
     val listener: DirectoryOperationsListener?,
     recyclerView: MyRecyclerView,
     val isPickIntent: Boolean,
-    val swipeRefreshLayout: SwipeRefreshLayout? = null,
     itemClick: (Any) -> Unit
 ) :
     MyRecyclerViewAdapter(activity, recyclerView, itemClick), ItemTouchHelperContract,
@@ -948,13 +946,9 @@ class DirectoryAdapter(
         notifyItemMoved(fromPosition, toPosition)
     }
 
-    override fun onRowSelected(myViewHolder: ViewHolder?) {
-        swipeRefreshLayout?.isEnabled = false
-    }
+    override fun onRowSelected(myViewHolder: ViewHolder?) {}
 
-    override fun onRowClear(myViewHolder: ViewHolder?) {
-        swipeRefreshLayout?.isEnabled = activity.config.enablePullToRefresh
-    }
+    override fun onRowClear(myViewHolder: ViewHolder?) {}
 
     override fun onChange(position: Int) = dirs.getOrNull(position)?.getBubbleText(directorySorting, activity, dateFormat, timeFormat) ?: ""
 

@@ -284,7 +284,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             fastScroller = binding.directoriesFastscroller,
         )
 
-        binding.directoriesRefreshLayout.setOnRefreshListener { getDirectories() }
         storeStateVariables()
         checkWhatsNewDialog()
         setupLatestMediaId()
@@ -377,7 +376,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         }
 
         binding.directoriesFastscroller.updateColors(primaryColor)
-        binding.directoriesRefreshLayout.isEnabled = config.enablePullToRefresh
         getRecyclerAdapter()?.apply {
             dateFormat = config.dateFormat
             timeFormat = getTimeFormat()
@@ -412,7 +410,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     override fun onPause() {
         super.onPause()
         unregisterDateTakenIndexReceiver()
-        binding.directoriesRefreshLayout.isRefreshing = false
+        binding.directoriesLoadingIndicator.hide()
         mIsGettingDirs = false
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
@@ -545,8 +543,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
 
         binding.mainMenu.onSearchTextChangedListener = { text ->
             setupAdapter(mDirsIgnoringSearch, text)
-            binding.directoriesRefreshLayout.isEnabled =
-                text.isEmpty() && config.enablePullToRefresh
             binding.directoriesSwitchSearching.beVisibleIf(text.isNotEmpty())
         }
 
@@ -748,7 +744,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
     private fun showFilterMediaDialog() {
         FilterMediaDialog(this) {
             mShouldStopFetching = true
-            binding.directoriesRefreshLayout.isRefreshing = true
+            binding.directoriesLoadingIndicator.show()
             binding.directoriesGrid.adapter = null
             getDirectories()
         }
@@ -989,7 +985,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             setupListLayoutManager()
         }
 
-        (binding.directoriesRefreshLayout.layoutParams as RelativeLayout.LayoutParams)
+        (binding.directoriesFastscroller.layoutParams as RelativeLayout.LayoutParams)
             .addRule(RelativeLayout.BELOW, R.id.directories_switch_searching)
     }
 
@@ -997,14 +993,14 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
         if (config.scrollHorizontally) {
             layoutManager.orientation = RecyclerView.HORIZONTAL
-            binding.directoriesRefreshLayout.layoutParams =
+            binding.directoriesFastscroller.layoutParams =
                 RelativeLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
         } else {
             layoutManager.orientation = RecyclerView.VERTICAL
-            binding.directoriesRefreshLayout.layoutParams =
+            binding.directoriesFastscroller.layoutParams =
                 RelativeLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT
@@ -1018,7 +1014,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         val layoutManager = binding.directoriesGrid.layoutManager as MyGridLayoutManager
         layoutManager.spanCount = 1
         layoutManager.orientation = RecyclerView.VERTICAL
-        binding.directoriesRefreshLayout.layoutParams = RelativeLayout.LayoutParams(
+        binding.directoriesFastscroller.layoutParams = RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -1474,7 +1470,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         }
 
         runOnUiThread {
-            binding.directoriesRefreshLayout.isRefreshing = false
+            binding.directoriesLoadingIndicator.hide()
             checkPlaceholderVisibility(dirs)
         }
 
@@ -1592,7 +1588,6 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
                 this,
                 binding.directoriesGrid,
                 isPickIntent(intent) || isGetAnyContentIntent(intent),
-                binding.directoriesRefreshLayout
             ) {
                 val clickedDir = it as Directory
                 val path = clickedDir.path

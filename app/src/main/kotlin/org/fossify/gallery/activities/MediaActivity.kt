@@ -183,7 +183,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mZoomListener: MyRecyclerView.MyZoomListener? = null
     private var mMetadataIndexReceiverRegistered = false
     private var mMediaStorePathReceiverRegistered = false
-    private var mRequireFullMediaRescan = false
     private var mIsRefreshingFromCache = false
     private var mLoggedCachePaint = false
     private var mLoggedRescanPaint = false
@@ -264,10 +263,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             mAllowPickingMultiple = getBooleanExtra(Intent.EXTRA_ALLOW_MULTIPLE, false)
         }
 
-        binding.mediaRefreshLayout.setOnRefreshListener {
-            mRequireFullMediaRescan = true
-            getMedia()
-        }
         var openRecycleBinAsGridView = false
         try {
             val directory = intent.getStringExtra(DIRECTORY) ?: ""
@@ -327,7 +322,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             grid = binding.mediaGrid,
             viewsBelowSearchBar = listOf(
                 binding.mediaEmptyTextPlaceholder,
-                binding.mediaRefreshStatus,
             ),
             bottomChrome = binding.mediaThumbnailViewsContainer.root,
             fastScroller = binding.mediaFastscroller,
@@ -409,7 +403,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
 
         binding.mediaFastscroller.updateColors(primaryColor)
-        binding.mediaRefreshLayout.isEnabled = config.enablePullToRefresh
         getMediaAdapter()?.apply {
             dateFormat = config.dateFormat
             timeFormat = getTimeFormat()
@@ -417,7 +410,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         binding.loadingIndicator.setIndicatorColor(getProperPrimaryColor())
         binding.loadingIndicatorMessage.setTextColor(getProperTextColor())
-        binding.mediaRefreshStatus.setTextColor(getProperTextColor())
         binding.mediaEmptyTextPlaceholder.setTextColor(getProperTextColor())
         binding.mediaEmptyTextPlaceholder2.setTextColor(getProperPrimaryColor())
         binding.mediaEmptyTextPlaceholder2.bringToFront()
@@ -477,8 +469,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         unregisterMediaStorePathReceiver()
         mLightRefreshHandler.removeCallbacks(mLightRefreshRunnable)
         mIsGettingMedia = false
-        binding.mediaRefreshLayout.isRefreshing = false
-        binding.mediaRefreshStatus.beGone()
         storeStateVariables()
         mLastMediaHandler.removeCallbacksAndMessages(null)
 
@@ -594,7 +584,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         binding.mediaMenu.onSearchTextChangedListener = { text ->
             mLastSearchedText = text
             searchQueryChanged(text)
-            binding.mediaRefreshLayout.isEnabled = text.isEmpty() && config.enablePullToRefresh
         }
 
         binding.mediaMenu.requireToolbar().setOnMenuItemClickListener { menuItem ->
@@ -885,7 +874,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private fun showFilterMediaDialog() {
         FilterMediaDialog(this) {
             mLoadedInitialPhotos = false
-            binding.mediaRefreshLayout.isRefreshing = true
+            showLoadingStatus(getString(R.string.loading_media_start))
             binding.mediaGrid.adapter = null
             getMedia()
         }
@@ -987,18 +976,12 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             if (binding.loadingIndicatorHolder.isVisible()) {
                 binding.loadingIndicatorMessage.text = message
             }
-            if (binding.mediaRefreshLayout.isRefreshing && binding.loadingIndicatorHolder.isGone()) {
-                binding.mediaRefreshStatus.text = message
-                binding.mediaRefreshStatus.beVisible()
-                binding.mediaRefreshStatus.bringToFront()
-            }
         }
     }
 
     private fun hideLoadingStatus() {
         binding.loadingIndicator.hide()
         binding.loadingIndicatorHolder.beGone()
-        binding.mediaRefreshStatus.beGone()
     }
 
     private fun scheduleGridPaintMarker(label: String) {
@@ -1019,35 +1002,29 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             return
         }
 
-        if (mLoadedInitialPhotos && !mRequireFullMediaRescan) {
+        if (mLoadedInitialPhotos) {
             checkLastMediaChanged()
             scheduleMetadataIndexers()
             refreshMediaFromCache()
             return
         }
 
-        mRequireFullMediaRescan = false
         mIsGettingMedia = true
-        if (mLoadedInitialPhotos) {
-            updateLoadingStatus(getString(R.string.loading_media_start))
-            startAsyncTask()
-        } else {
-            getCachedMedia(
-                mediaFetchPath(),
-                mIsGetVideoIntent && !mIsGetImageIntent,
-                mIsGetImageIntent && !mIsGetVideoIntent,
-                onStatus = { updateLoadingStatus(it) },
-                group = false,
-            ) {
-                if (it.isEmpty()) {
-                    runOnUiThread {
-                        binding.mediaRefreshLayout.isRefreshing = true
-                    }
-                } else {
-                    gotMedia(it, true)
+        getCachedMedia(
+            mediaFetchPath(),
+            mIsGetVideoIntent && !mIsGetImageIntent,
+            mIsGetImageIntent && !mIsGetVideoIntent,
+            onStatus = { updateLoadingStatus(it) },
+            group = false,
+        ) {
+            if (it.isEmpty()) {
+                runOnUiThread {
+                    showLoadingStatus(getString(R.string.loading_media_start))
                 }
-                startAsyncTask()
+            } else {
+                gotMedia(it, true)
             }
+            startAsyncTask()
         }
 
         mLoadedInitialPhotos = true
@@ -1242,13 +1219,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         val layoutManager = binding.mediaGrid.layoutManager as MyGridLayoutManager
         if (config.scrollHorizontally) {
             layoutManager.orientation = RecyclerView.HORIZONTAL
-            binding.mediaRefreshLayout.layoutParams = RelativeLayout.LayoutParams(
+            binding.mediaFastscroller.layoutParams = RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         } else {
             layoutManager.orientation = RecyclerView.VERTICAL
-            binding.mediaRefreshLayout.layoutParams = RelativeLayout.LayoutParams(
+            binding.mediaFastscroller.layoutParams = RelativeLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
@@ -1271,7 +1248,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         val layoutManager = binding.mediaGrid.layoutManager as MyGridLayoutManager
         layoutManager.spanCount = 1
         layoutManager.orientation = RecyclerView.VERTICAL
-        binding.mediaRefreshLayout.layoutParams = RelativeLayout.LayoutParams(
+        binding.mediaFastscroller.layoutParams = RelativeLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT,
             ViewGroup.LayoutParams.WRAP_CONTENT
         )
@@ -1669,7 +1646,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
         runOnUiThread {
             hideLoadingStatus()
-            binding.mediaRefreshLayout.isRefreshing = false
             val visibleMedia = mMedia.filterIsInstance<Medium>()
             binding.mediaEmptyTextPlaceholder.beVisibleIf(visibleMedia.isEmpty() && !isFromCache)
             binding.mediaEmptyTextPlaceholder2.beVisibleIf(visibleMedia.isEmpty() && !isFromCache)

@@ -47,31 +47,35 @@
             android:textSize="@dimen/bigger_text_size"
             android:visibility="gone" />
 
-        <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-            android:id="@+id/directories_refresh_layout"
+        <com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
+            android:id="@+id/directories_fastscroller"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:layout_below="@+id/directories_switch_searching">
 
-            <com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller
-                android:id="@+id/directories_fastscroller"
+            <org.fossify.commons.views.MyRecyclerView
+                android:id="@+id/directories_grid"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
-                app:supportSwipeToRefresh="true">
+                android:clipToPadding="false"
+                android:layoutAnimation="@anim/layout_animation"
+                android:scrollbars="none"
+                app:layoutManager="org.fossify.commons.views.MyGridLayoutManager"
+                app:spanCount="@integer/directory_columns_vertical_scroll" />
 
-                <org.fossify.commons.views.MyRecyclerView
-                    android:id="@+id/directories_grid"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:clipToPadding="false"
-                    android:layoutAnimation="@anim/layout_animation"
-                    android:scrollbars="none"
-                    app:layoutManager="org.fossify.commons.views.MyGridLayoutManager"
-                    app:spanCount="@integer/directory_columns_vertical_scroll" />
-
-            </com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller>
-        </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
+        </com.qtalk.recyclerviewfastscroller.RecyclerViewFastScroller>
     </RelativeLayout>
+
+    <com.google.android.material.progressindicator.CircularProgressIndicator
+        android:id="@+id/directories_loading_indicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:indeterminate="true"
+        android:visibility="gone"
+        app:hideAnimationBehavior="inward"
+        app:showAnimationBehavior="outward"
+        app:showDelay="500" />
 
     <org.fossify.commons.views.MySearchMenu
         android:id="@+id/main_menu"

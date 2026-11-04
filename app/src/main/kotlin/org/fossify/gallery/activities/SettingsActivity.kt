@@ -112,7 +112,6 @@ class SettingsActivity : SimpleActivity() {
         setupBottomActions()
         setupFileThumbnailStyle()
         setupFolderThumbnailStyle()
-        setupEnablePullToRefresh()
         setupAllowZoomingImages()
         setupShowHighestQuality()
         setupAllowOneToOneZoom()
@@ -505,11 +504,6 @@ class SettingsActivity : SimpleActivity() {
         binding.settingsScrollHorizontallyHolder.setOnClickListener {
             binding.settingsScrollHorizontally.toggle()
             config.scrollHorizontally = binding.settingsScrollHorizontally.isChecked
-
-            if (config.scrollHorizontally) {
-                config.enablePullToRefresh = false
-                binding.settingsEnablePullToRefresh.isChecked = false
-            }
         }
     }
 
@@ -689,14 +683,6 @@ class SettingsActivity : SimpleActivity() {
             else -> R.string.rounded_corners
         }
     )
-
-    private fun setupEnablePullToRefresh() {
-        binding.settingsEnablePullToRefresh.isChecked = config.enablePullToRefresh
-        binding.settingsEnablePullToRefreshHolder.setOnClickListener {
-            binding.settingsEnablePullToRefresh.toggle()
-            config.enablePullToRefresh = binding.settingsEnablePullToRefresh.isChecked
-        }
-    }
 
     private fun setupAllowZoomingImages() {
         binding.settingsAllowZoomingImages.isChecked = config.allowZoomingImages
@@ -914,7 +900,6 @@ class SettingsActivity : SimpleActivity() {
                 put(GUESS_CAPTURE_DATE_FROM_FILENAME, config.guessCaptureDateFromFilename)
                 put(GO_TO_NEXT_AFTER_EXIF_RATING, config.goToNextAfterExifRating)
                 put(SCROLL_HORIZONTALLY, config.scrollHorizontally)
-                put(ENABLE_PULL_TO_REFRESH, config.enablePullToRefresh)
                 put(MAX_BRIGHTNESS, config.maxBrightness)
                 put(ULTRA_HDR_RENDERING, config.ultraHdrRendering)
                 put(VIEWER_SDR_UI_FOR_LEGIBILITY, config.viewerSdrUiForLegibility)
@@ -1062,7 +1047,6 @@ class SettingsActivity : SimpleActivity() {
                 GUESS_CAPTURE_DATE_FROM_FILENAME -> config.guessCaptureDateFromFilename = value.toBoolean()
                 GO_TO_NEXT_AFTER_EXIF_RATING -> config.goToNextAfterExifRating = value.toBoolean()
                 SCROLL_HORIZONTALLY -> config.scrollHorizontally = value.toBoolean()
-                ENABLE_PULL_TO_REFRESH -> config.enablePullToRefresh = value.toBoolean()
                 MAX_BRIGHTNESS -> config.maxBrightness = value.toBoolean()
                 ULTRA_HDR_RENDERING -> config.ultraHdrRendering = value.toBoolean()
                 VIEWER_SDR_UI_FOR_LEGIBILITY -> config.viewerSdrUiForLegibility = value.toBoolean()
