@@ -2,7 +2,6 @@ package org.fossify.gallery.helpers
 
 import android.content.Context
 import org.fossify.gallery.extensions.mediaFilesDB
-import org.fossify.gallery.extensions.mediaMetadataDB
 import org.fossify.gallery.models.MediaMetadata
 import org.fossify.gallery.models.MediaMetadata.Companion.decodeTags
 import java.util.Locale
@@ -27,13 +26,6 @@ object XmpTagIndex {
             }
         } catch (_: Exception) {
         }
-
-        val entries = try {
-            context.mediaMetadataDB.getAll()
-        } catch (_: Exception) {
-            return
-        }
-        replaceAll(entries)
     }
 
     @Synchronized

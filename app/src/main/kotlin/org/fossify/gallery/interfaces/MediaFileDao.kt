@@ -48,6 +48,9 @@ interface MediaFileDao {
     @Query("SELECT * FROM media_files WHERE deleted_ts != 0")
     fun getBinned(): List<MediaFile>
 
+    @Query("SELECT * FROM media_files WHERE deleted_ts != 0 AND deleted_ts < :beforeTs")
+    fun getBinnedOlderThan(beforeTs: Long): List<MediaFile>
+
     @Query("UPDATE media_files SET ms_state = :state, ms_checked_at = :checkedAt WHERE id IN (:ids)")
     fun setMediaStoreState(ids: List<Long>, state: Int, checkedAt: Long)
 

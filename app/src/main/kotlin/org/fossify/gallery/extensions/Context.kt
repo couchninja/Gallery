@@ -115,11 +115,9 @@ import org.fossify.gallery.helpers.TYPE_PORTRAITS
 import org.fossify.gallery.helpers.TYPE_RAWS
 import org.fossify.gallery.helpers.TYPE_SVGS
 import org.fossify.gallery.helpers.TYPE_VIDEOS
-import org.fossify.gallery.interfaces.MediaMetadataDao
 import org.fossify.gallery.interfaces.MediaFileDao
 import org.fossify.gallery.interfaces.MediaStoreSyncDao
 import org.fossify.gallery.interfaces.DirectoryDao
-import org.fossify.gallery.interfaces.MediumDao
 import org.fossify.gallery.interfaces.WidgetsDao
 import org.fossify.gallery.models.AlbumCover
 import org.fossify.gallery.models.Directory
@@ -146,13 +144,8 @@ val Context.config: Config get() = Config.newInstance(applicationContext)
 val Context.widgetsDB: WidgetsDao
     get() = GalleryDatabase.getInstance(applicationContext).WidgetsDao()
 
-val Context.mediaDB: MediumDao get() = GalleryDatabase.getInstance(applicationContext).MediumDao()
-
 val Context.directoryDB: DirectoryDao
     get() = GalleryDatabase.getInstance(applicationContext).DirectoryDao()
-
-val Context.mediaMetadataDB: MediaMetadataDao
-    get() = GalleryDatabase.getInstance(applicationContext).MediaMetadataDao()
 
 val Context.mediaFilesDB: MediaFileDao
     get() = GalleryDatabase.getInstance(applicationContext).MediaFileDao()
@@ -895,131 +888,21 @@ fun Context.getCachedDirectories(
     }
 }
 
-private fun Context.loadAllCachedVisibleMedia(onStatus: ((String) -> Unit)? = null): ArrayList<Medium> {
-    onStatus?.invoke(getString(R.string.loading_media_reading_cache))
-    val folderNoMediaStatuses = HashMap<String, Boolean>()
-    getNoMediaFoldersSync().forEach { folderNoMediaStatuses["$it/$NOMEDIA"] = true }
-    val excludedPaths = if (config.temporarilyShowExcluded) {
-        HashSet()
-    } else {
-        config.excludedFolders
-    }
-    val includedPaths = config.includedFolders
-    val shouldShowHidden = config.shouldShowHidden
-    val parentVisible = HashMap<String, Boolean>()
-
-    fun isParentVisible(parent: String): Boolean {
-        return parentVisible.getOrPut(parent) {
-            !config.isFolderProtected(parent)
-                && parent != RECYCLE_BIN
-                && parent.shouldFolderBeVisible(
-                    excludedPaths = excludedPaths,
-                    includedPaths = includedPaths,
-                    showHidden = shouldShowHidden,
-                    folderNoMediaStatuses = folderNoMediaStatuses,
-                ) { nomediaPath, hasNoMedia ->
-                    folderNoMediaStatuses[nomediaPath] = hasNoMedia
-                }
-        }
-    }
-
-    return mediaDB.getAllActiveMedia().filter { isParentVisible(it.parentPath) } as ArrayList<Medium>
-}
-
 private fun Context.loadCachedMediaList(
     path: String,
     getVideosOnly: Boolean,
     getImagesOnly: Boolean,
     onStatus: ((String) -> Unit)? = null,
 ): ArrayList<Medium> {
-    if (mediaFilesDB.countActive() > 0 || path == RECYCLE_BIN) {
-        onStatus?.invoke(getString(R.string.loading_media_reading_cache))
-        return MediaFileQuery.loadVisibleMedia(this, path, getVideosOnly, getImagesOnly)
-    }
-
-    var media = ArrayList<Medium>()
-    if (path == RECYCLE_BIN) {
-        media.addAll(getUpdatedDeletedMedia())
-    } else if (path.isEmpty()) {
-        media.addAll(loadAllCachedVisibleMedia(onStatus))
+    onStatus?.invoke(getString(R.string.loading_media_reading_cache))
+    return if (path == RECYCLE_BIN) {
+        getUpdatedDeletedMedia()
     } else {
-        var foldersToScan = arrayListOf(path)
-        if (config.filterMedia and TYPE_PORTRAITS != 0) {
-            val foldersToAdd = ArrayList<String>()
-            for (folder in foldersToScan) {
-                val allFiles = File(folder).listFiles() ?: continue
-                allFiles.filter { it.name.startsWith("img_", true) && it.isDirectory }.forEach {
-                    foldersToAdd.add(it.absolutePath)
-                }
-            }
-            foldersToScan.addAll(foldersToAdd)
-        }
-
-        onStatus?.invoke(getString(R.string.loading_media_reading_cache))
-        foldersToScan.filter { !config.isFolderProtected(it) }.forEach {
-            try {
-                media.addAll(mediaDB.getMediaFromPath(it))
-            } catch (ignored: Exception) {
-            }
-        }
-    }
-
-    if (!config.shouldShowHidden) {
-        media = media.filter { !it.path.contains("/.") } as ArrayList<Medium>
-    }
-
-    val filterMedia = config.filterMedia
-    return (when {
-        getVideosOnly -> media.filter { it.type == TYPE_VIDEOS }
-        getImagesOnly -> media.filter { it.type == TYPE_IMAGES }
-        else -> media.filter {
-            (filterMedia and TYPE_IMAGES != 0 && it.type == TYPE_IMAGES)
-                || (filterMedia and TYPE_VIDEOS != 0 && it.type == TYPE_VIDEOS)
-                || (filterMedia and TYPE_GIFS != 0 && it.type == TYPE_GIFS)
-                || (filterMedia and TYPE_RAWS != 0 && it.type == TYPE_RAWS)
-                || (filterMedia and TYPE_SVGS != 0 && it.type == TYPE_SVGS)
-                || (filterMedia and TYPE_PORTRAITS != 0 && it.type == TYPE_PORTRAITS)
-        }
-    }) as ArrayList<Medium>
-}
-
-private fun Context.applyDbCaptureTimesForSort(media: ArrayList<Medium>, path: String) {
-    val pathToUse = path.ifEmpty { SHOW_ALL }
-    val folderSorting = config.getFolderSorting(pathToUse)
-    val folderGrouping = config.getFolderGrouping(pathToUse)
-    val needsCaptureTime = folderSorting and SORT_BY_DATE_TAKEN != 0
-        || folderGrouping and GROUP_BY_DATE_TAKEN_DAILY != 0
-        || folderGrouping and GROUP_BY_DATE_TAKEN_MONTHLY != 0
-    if (!needsCaptureTime) {
-        return
-    }
-
-    val metadataEntries = try {
-        when {
-            path.isEmpty() -> mediaMetadataDB.getAll()
-            else -> mediaMetadataDB.getFromParent(path)
-        }
-    } catch (_: Exception) {
-        return
-    }
-
-    val byPath = HashMap<String, Long>(metadataEntries.size)
-    metadataEntries.forEach { entry ->
-        val normalized = CaptureTimeReader.normalizeCaptureTimeMillis(entry.dateTaken)
-        if (normalized != 0L) {
-            byPath[entry.fullPath] = normalized
-        }
-    }
-
-    media.forEach { medium ->
-        byPath[medium.path]?.let { medium.taken = it }
+        MediaFileQuery.loadVisibleMedia(this, path, getVideosOnly, getImagesOnly)
     }
 }
 
-/**
- * Removes cached rows whose files were deleted outside the app. Deletes by path because cached
- * rows are loaded without their Room id, so `mediaDB.deleteMedia` would match nothing.
- */
+/** Removes `media_files` rows whose files were deleted outside the app. */
 private fun Context.pruneMissingCachedMedia(media: List<Medium>) {
     val OTGPath = config.OTGPath
     val missing = mediaMissingOnDisk(media) { getDoesFilePathExist(it, OTGPath) }
@@ -1059,17 +942,6 @@ fun Context.buildGroupedMediaFromCache(
     val media = LoadTimer.section("loadCachedMediaList") {
         loadCachedMediaList(path, getVideosOnly, getImagesOnly, onStatus)
     }
-    if (mediaFilesDB.countActive() == 0) {
-        applyDbCaptureTimesForSort(media, path)
-        if (config.showExifRatings && media.isNotEmpty()) {
-            val ratings = when {
-                path.isEmpty() -> mediaFetcher.getExifRatings()
-                else -> mediaFetcher.getFolderExifRatings(path)
-            }
-            applyExifRatingsToMedia(media, ratings)
-        }
-    }
-
     val pathToUse = path.ifEmpty { SHOW_ALL }
     onStatus?.invoke(getString(R.string.loading_media_organizing))
     return LoadTimer.section("sortMedia+groupMedia") {
@@ -1119,10 +991,7 @@ fun Context.removeInvalidDBDirectories(dirs: ArrayList<Directory>? = null) {
 }
 
 fun Context.updateDBMediaPath(oldPath: String, newPath: String) {
-    val newFilename = newPath.getFilenameFromPath()
-    val newParentPath = newPath.getParentPath()
     try {
-        mediaDB.updateMedium(newFilename, newPath, newParentPath, oldPath)
         renameMediaFilePath(oldPath, newPath)
     } catch (ignored: Exception) {
     }
@@ -1170,8 +1039,6 @@ fun Context.deleteDBPath(path: String) {
 
 fun Context.deleteMediumWithPath(path: String) {
     try {
-        mediaDB.deleteMediumPath(path)
-        mediaMetadataDB.deletePath(path)
         deleteMediaFileRow(path)
     } catch (ignored: Exception) {
     }

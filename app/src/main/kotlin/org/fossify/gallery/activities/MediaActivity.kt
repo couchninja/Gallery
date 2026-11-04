@@ -84,7 +84,6 @@ import org.fossify.gallery.extensions.launchAbout
 import org.fossify.gallery.extensions.launchCamera
 import org.fossify.gallery.extensions.launchSettings
 import org.fossify.gallery.extensions.launchGesturePlayer
-import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.mediaFilesDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.openPath
@@ -1615,16 +1614,6 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             applyThumbnailGridViewShortcutAfterMediaLoaded()
         }
 
-        if (!isFromCache) {
-            val mediaToInsert = mRawMedia
-                .filter { it is Medium && it.deletedTS == 0L }.map { it as Medium }
-            Thread {
-                try {
-                    mediaDB.insertAll(mediaToInsert)
-                } catch (e: Exception) {
-                }
-            }.start()
-        }
     }
 
     override fun tryDeleteFiles(fileDirItems: ArrayList<FileDirItem>, skipRecycleBin: Boolean) {

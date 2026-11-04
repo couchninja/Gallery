@@ -823,14 +823,9 @@ class SettingsActivity : SimpleActivity() {
     private fun setupEmptyRecycleBin() {
         ensureBackgroundThread {
             try {
-                mRecycleBinContentSize = mediaDB.getDeletedMedia().sumByLong { medium ->
-                    val size = medium.size
-                    if (size == 0L) {
-                        val path = medium.path.removePrefix(RECYCLE_BIN).prependIndent(recycleBinPath)
-                        File(path).length()
-                    } else {
-                        size
-                    }
+                mRecycleBinContentSize = mediaFilesDB.getBinned().sumOf { row ->
+                    row.fsSize.takeIf { it > 0L }
+                        ?: runCatching { File(row.fullPath).length() }.getOrDefault(0L)
                 }
             } catch (ignored: Exception) {
             }

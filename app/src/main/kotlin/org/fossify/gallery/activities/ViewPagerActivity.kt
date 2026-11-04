@@ -107,7 +107,6 @@ import org.fossify.gallery.extensions.hideSystemUI
 import org.fossify.gallery.extensions.isDownloadsFolder
 import org.fossify.gallery.extensions.launchResizeImageDialog
 import org.fossify.gallery.extensions.launchSettings
-import org.fossify.gallery.extensions.mediaDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.openEditor
 import org.fossify.gallery.extensions.openPath
@@ -544,17 +543,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             intent.action == "com.android.camera.action.REVIEW"
             || intent.action == MediaStore.ACTION_REVIEW
         ) {
-            ensureBackgroundThread {
-                if (mediaDB.getMediaFromPath(mPath).isEmpty()) {
-                    val filename = mPath.getFilenameFromPath()
-                    val parent = mPath.getParentPath()
-                    val type = getTypeFromPath(mPath)
-                    val duration = if (type == TYPE_VIDEOS) getDuration(mPath) ?: 0 else 0
-                    val ts = System.currentTimeMillis()
-                    val medium = Medium(null, filename, mPath, parent, ts, ts, File(mPath).length(), type, duration, 0, 0L)
-                    mediaDB.insert(medium)
-                }
-            }
+            LibraryCrawlCoordinator.onFolderOpened(mPath.getParentPath())
         }
     }
 

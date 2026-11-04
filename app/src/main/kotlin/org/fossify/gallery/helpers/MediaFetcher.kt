@@ -674,10 +674,8 @@ class MediaFetcher(val context: Context) {
                     tags = row.xmpTags,
                 )
             }
-        } else if (folder == null) {
-            context.mediaMetadataDB.getAll()
         } else {
-            context.mediaMetadataDB.getFromParent(folder)
+            emptyList()
         }
     } catch (_: Exception) {
         emptyList()

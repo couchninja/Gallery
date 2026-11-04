@@ -381,7 +381,6 @@ fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback:
 
                     if (fileDocument.getItemSize(true) == copiedSize && getDoesFilePathExist(destination)) {
                         preserveRecycleBinLastModified(destination, lastModified)
-                        mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
                         moveRowToRecycleBin(source, destination, System.currentTimeMillis())
                         pathsCnt--
                     }
@@ -399,7 +398,6 @@ fun BaseSimpleActivity.movePathsInRecycleBin(paths: ArrayList<String>, callback:
                 try {
                     if (file.copyRecursively(internalFile, true)) {
                         preserveRecycleBinLastModified(internalFile.path, lastModified)
-                        mediaDB.updateDeleted("$RECYCLE_BIN$source", System.currentTimeMillis(), source)
                         moveRowToRecycleBin(source, internalFile.path, System.currentTimeMillis())
                         pathsCnt--
                     }
@@ -470,7 +468,6 @@ fun BaseSimpleActivity.restoreRecycleBinPaths(paths: ArrayList<String>, callback
                 out?.flush()
 
                 if (File(source).length() == copiedSize) {
-                    mediaDB.updateDeleted(destination.removePrefix(recycleBinPath), 0, "$RECYCLE_BIN${source.removePrefix(recycleBinPath)}")
                     restoreRowFromRecycleBin(source, destination)
                 }
                 preserveRecycleBinLastModified(destination, lastModified)
@@ -500,7 +497,6 @@ fun BaseSimpleActivity.emptyTheRecycleBin(callback: (() -> Unit)? = null) {
     ensureBackgroundThread {
         try {
             recycleBin.deleteRecursively()
-            mediaDB.clearRecycleBin()
             clearBinnedMediaFileRows()
             directoryDB.deleteRecycleBin()
             toast(org.fossify.commons.R.string.recycle_bin_emptied)

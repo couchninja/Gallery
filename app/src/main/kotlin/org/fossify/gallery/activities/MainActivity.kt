@@ -108,7 +108,8 @@ import org.fossify.gallery.extensions.isDownloadsFolder
 import org.fossify.gallery.extensions.launchAbout
 import org.fossify.gallery.extensions.launchCamera
 import org.fossify.gallery.extensions.launchSettings
-import org.fossify.gallery.extensions.mediaDB
+import org.fossify.gallery.extensions.mediaFilesDB
+import org.fossify.gallery.helpers.MediaFileWrites.deleteMediaFileRow
 import org.fossify.gallery.extensions.mediaFilesDB
 import org.fossify.gallery.extensions.movePathsInRecycleBin
 import org.fossify.gallery.extensions.movePinnedDirectoriesToFront
@@ -1522,12 +1523,10 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
             Handler().postDelayed({
                 ensureBackgroundThread {
                     try {
-                        val filesToDelete = mediaDB.getOldRecycleBinItems(
-                            System.currentTimeMillis() - MONTH_MILLISECONDS
-                        )
-                        filesToDelete.forEach {
-                            if (File(it.path.replaceFirst(RECYCLE_BIN, recycleBinPath)).delete()) {
-                                mediaDB.deleteMediumPath(it.path)
+                        val cutoff = System.currentTimeMillis() - MONTH_MILLISECONDS
+                        mediaFilesDB.getBinnedOlderThan(cutoff).forEach { row ->
+                            if (File(row.fullPath).delete()) {
+                                deleteMediaFileRow(row.fullPath)
                             }
                         }
                     } catch (e: Exception) {
