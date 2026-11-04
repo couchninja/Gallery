@@ -96,7 +96,9 @@ import org.fossify.gallery.extensions.showRestoreConfirmationDialog
 import org.fossify.gallery.extensions.tryDeleteFileDirItem
 import org.fossify.gallery.extensions.updateWidgets
 import org.fossify.gallery.helpers.ACTION_MEDIA_METADATA_INDEX_UPDATED
+import org.fossify.gallery.helpers.ACTION_LIBRARY_CHANGED
 import org.fossify.gallery.helpers.ACTION_MEDIA_STORE_PATH_CHANGED
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.EXTRA_METADATA_DATES_CHANGED
 import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED
 import org.fossify.gallery.helpers.EXTRA_METADATA_XMP_CHANGED_PATH
@@ -491,6 +493,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (isCrawlableFolder()) {
+            LibraryCrawlCoordinator.onFolderClosed(mPath)
+        }
         if (config.showAll && !isChangingConfigurations) {
             config.temporarilyShowHidden = false
             unregisterFileUpdateListener()
@@ -707,6 +712,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
     }
 
+    private fun isCrawlableFolder() =
+        !mShowAll && mPath.isNotEmpty() && mPath != RECYCLE_BIN && !isShowingRecycleBinGrid() && mPath != config.OTGPath
+
     private fun tryLoadGallery() {
         requestMediaPermissions {
             val dirName = when {
@@ -723,6 +731,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             }
 
             binding.mediaMenu.updateHintText(searchHint)
+            if (isCrawlableFolder()) {
+                LibraryCrawlCoordinator.onFolderOpened(mPath)
+            }
             if (!mShowAll) {
                 binding.mediaMenu.toggleForceArrowBackIcon(true)
                 binding.mediaMenu.onNavigateBackClickListener = {
@@ -1058,7 +1069,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             return
         }
 
-        val filter = IntentFilter(ACTION_MEDIA_STORE_PATH_CHANGED)
+        val filter = IntentFilter(ACTION_MEDIA_STORE_PATH_CHANGED).apply { addAction(ACTION_LIBRARY_CHANGED) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             registerReceiver(mMediaStorePathReceiver, filter, RECEIVER_NOT_EXPORTED)
         } else {
@@ -1655,6 +1666,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             }
             binding.mediaFastscroller.beVisibleIf(binding.mediaEmptyTextPlaceholder.isGone())
             setupAdapter()
+            binding.mediaGrid.post { LibraryCrawlCoordinator.onFirstGridDrawn() }
             if (mShowAll) {
                 if (isFromCache && !mLoggedCachePaint) {
                     mLoggedCachePaint = true

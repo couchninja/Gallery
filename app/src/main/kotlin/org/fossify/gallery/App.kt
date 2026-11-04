@@ -8,6 +8,7 @@ import okhttp3.Response
 import org.fossify.commons.FossifyApp
 import org.fossify.commons.helpers.ensureBackgroundThread
 import org.fossify.gallery.extensions.config
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.LoadTimer
 import org.fossify.gallery.helpers.MediaMetadataIndexer
 import org.fossify.gallery.helpers.ThumbnailGridViewConfig
@@ -23,6 +24,7 @@ class App : FossifyApp() {
         LoadTimer.resetSession("appColdStart")
         ThumbnailGridViewConfig.resetAllPhotosGridToAll(this)
         ThumbnailGridViewShortcuts.refresh(this)
+        LibraryCrawlCoordinator.init(this)
         ensureBackgroundThread {
             XmpTagIndex.loadFromDb(this)
             MediaMetadataIndexer.schedule(this)

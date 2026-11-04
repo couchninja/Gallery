@@ -132,6 +132,7 @@ import org.fossify.gallery.helpers.GROUP_BY_DATE_TAKEN_MONTHLY
 import org.fossify.gallery.helpers.GROUP_BY_LAST_MODIFIED_DAILY
 import org.fossify.gallery.helpers.GROUP_BY_LAST_MODIFIED_MONTHLY
 import org.fossify.gallery.helpers.GROUP_DESCENDING
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.LoadTimer
 import org.fossify.gallery.helpers.LOCATION_INTERNAL
 import org.fossify.gallery.helpers.MAX_COLUMN_COUNT
@@ -1251,6 +1252,7 @@ class MainActivity : SimpleActivity(), DirectoryOperationsListener {
         runOnUiThread {
             checkPlaceholderVisibility(dirs)
             setupAdapter(dirs.clone() as ArrayList<Directory>)
+            binding.directoriesGrid.post { LibraryCrawlCoordinator.onFirstGridDrawn() }
         }
 
         // cached folders have been loaded, recheck folders one by one starting with the first displayed

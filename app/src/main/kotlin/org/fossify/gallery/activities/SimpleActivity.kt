@@ -19,6 +19,7 @@ import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.deleteMediumWithPath
 import org.fossify.gallery.extensions.updateDirectoryPath
 import org.fossify.gallery.helpers.ACTION_MEDIA_STORE_PATH_CHANGED
+import org.fossify.gallery.helpers.LibraryCrawlCoordinator
 import org.fossify.gallery.helpers.shouldRemoveCachedMediaForPath
 import org.fossify.gallery.helpers.getPermissionsToRequest
 
@@ -113,8 +114,12 @@ open class SimpleActivity : BaseSimpleActivity() {
     }
 
     protected fun requestMediaPermissions(enableRationale: Boolean = false, onGranted: () -> Unit) {
+        val granted = {
+            LibraryCrawlCoordinator.onPermissionGranted()
+            onGranted()
+        }
         when {
-            hasAllPermissions(getPermissionsToRequest()) -> onGranted()
+            hasAllPermissions(getPermissionsToRequest()) -> granted()
             config.showPermissionRationale -> {
                 if (enableRationale) {
                     showPermissionRationale()
@@ -126,7 +131,7 @@ open class SimpleActivity : BaseSimpleActivity() {
             else -> {
                 handlePartialMediaPermissions(getPermissionsToRequest(), force = true) { granted ->
                     if (granted) {
-                        onGranted()
+                        granted()
                     } else {
                         config.showPermissionRationale = true
                         showPermissionRationale()
