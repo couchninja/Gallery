@@ -265,6 +265,31 @@ object CaptureTimeReader {
         }
     }
 
+    data class VideoMetadata(val captureTimeMillis: Long?, val durationMs: Long)
+
+    /** Capture date and duration from one retriever session, or null when the file can't be opened. */
+    fun readVideoMetadata(context: Context, path: String, mediaStoreId: Long): VideoMetadata? {
+        val retriever = MediaMetadataRetriever()
+        return try {
+            if (!setRetrieverDataSource(retriever, context, path, mediaStoreId)) {
+                return null
+            }
+            var date: Long? = null
+            for (keyCode in VIDEO_DATE_METADATA_KEY_CODES) {
+                date = retriever.extractMetadata(keyCode)?.let(::parseVideoMetadataDate)
+                if (date != null) {
+                    break
+                }
+            }
+            val duration = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+            VideoMetadata(date, duration)
+        } catch (_: Exception) {
+            null
+        } finally {
+            retriever.release()
+        }
+    }
+
     private fun readVideoCaptureTimeMillis(context: Context, path: String, mediaStoreId: Long): Long? {
         val retriever = MediaMetadataRetriever()
         return try {
