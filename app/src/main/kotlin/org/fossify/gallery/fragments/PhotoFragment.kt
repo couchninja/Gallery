@@ -134,6 +134,7 @@ class PhotoFragment : ViewPagerFragment() {
     private var mInitialZoom = 1f
     private var mHasInitialZoom = false
     private var mResetPhotoHolderRotationAfterLoad = false
+    private var mDeferSubsamplingHideUntilReloadDrawn = false
 
     private var mStoredShowExtendedDetails = false
     private var mStoredHideExtendedDetails = false
@@ -520,6 +521,7 @@ class PhotoFragment : ViewPagerFragment() {
             .fitCenter()
         if (mResetPhotoHolderRotationAfterLoad) {
             options = options.skipMemoryCache(true).diskCacheStrategy(DiskCacheStrategy.NONE)
+            binding.gesturesView.drawable?.let { options = options.placeholder(it).error(it) }
         } else if (mCurrentRotationDegrees != 0) {
             options = options.transform(Rotate(mCurrentRotationDegrees))
                 .diskCacheStrategy(DiskCacheStrategy.NONE)
@@ -972,8 +974,21 @@ class PhotoFragment : ViewPagerFragment() {
     private fun hideStaticImageLayerBehind(animated: View) {
         when (animated) {
             binding.gesturesView -> binding.subsamplingView.beGone()
-            binding.subsamplingView -> binding.gesturesView.beGone()
+            binding.subsamplingView -> {
+                binding.gesturesView.beVisible()
+                binding.gesturesView.alpha = 0f
+            }
         }
+    }
+
+    private fun completeToolbarRotationReloadHandoff() {
+        if (mDeferSubsamplingHideUntilReloadDrawn) {
+            mDeferSubsamplingHideUntilReloadDrawn = false
+            mIsSubsamplingVisible = false
+            binding.subsamplingView.beGone()
+        }
+        binding.gesturesView.alpha = 1f
+        clearRotationAnimationTransforms()
     }
 
     private fun clearRotationAnimationTransforms() {
@@ -1010,6 +1025,7 @@ class PhotoFragment : ViewPagerFragment() {
                 return@post
             }
             hideStaticImageLayerBehind(target)
+            mDeferSubsamplingHideUntilReloadDrawn = target === binding.subsamplingView
             val uniformScale = toolbarRotationUniformScale(degrees)
             target.pivotX = target.width / 2f
             target.pivotY = target.height / 2f
@@ -1029,13 +1045,20 @@ class PhotoFragment : ViewPagerFragment() {
 
     fun reloadAfterDiskWrite() {
         binding.photoHolder.animate().cancel()
-        rotationAnimationTarget().animate().cancel()
+        binding.gesturesView.animate().cancel()
+        binding.subsamplingView.animate().cancel()
         mResetPhotoHolderRotationAfterLoad = true
         mMedium.modified = File(mMedium.path).lastModified()
         mCurrentRotationDegrees = 0
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
-        mIsSubsamplingVisible = false
-        binding.subsamplingView.beGone()
+        binding.gesturesView.beVisible()
+        if (mDeferSubsamplingHideUntilReloadDrawn) {
+            binding.gesturesView.alpha = 0f
+        } else {
+            mIsSubsamplingVisible = false
+            binding.subsamplingView.beGone()
+            binding.gesturesView.alpha = 1f
+        }
         loadImage()
     }
 
@@ -1054,9 +1077,10 @@ class PhotoFragment : ViewPagerFragment() {
                         return@post
                     }
                     mResetPhotoHolderRotationAfterLoad = false
-                    rotationAnimationTarget().animate().cancel()
                     binding.photoHolder.animate().cancel()
-                    clearRotationAnimationTransforms()
+                    binding.gesturesView.animate().cancel()
+                    binding.subsamplingView.animate().cancel()
+                    completeToolbarRotationReloadHandoff()
                     afterReset()
                 }
                 return true
