@@ -19,6 +19,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.WindowManager
 import androidx.core.graphics.drawable.toBitmapOrNull
 import androidx.core.view.ViewCompat
@@ -102,6 +103,8 @@ import java.io.FileOutputStream
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.max
+import kotlin.math.min
 
 class PhotoFragment : ViewPagerFragment() {
     private val DEFAULT_DOUBLE_TAP_ZOOM = 2f
@@ -547,9 +550,10 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(resource)
                     val allowZoomingImages = context?.config?.allowZoomingImages ?: true
                     binding.gesturesView.controller.settings.isZoomEnabled = mMedium.isRaw() || mCurrentRotationDegrees != 0 || allowZoomingImages == false
-                    applyPhotoHolderRotationAfterReload()
-                    if (mIsFragmentVisible && addZoomableView) {
-                        scheduleZoomableView()
+                    applyPhotoHolderRotationAfterReload {
+                        if (mIsFragmentVisible && addZoomableView) {
+                            scheduleZoomableView()
+                        }
                     }
                     return false
                 }
@@ -578,9 +582,10 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(binding.gesturesView.drawable)
                     binding.gesturesView.controller.settings.isZoomEnabled =
                         mMedium.isRaw() || mCurrentRotationDegrees != 0 || context?.config?.allowZoomingImages == false
-                    applyPhotoHolderRotationAfterReload()
-                    if (mIsFragmentVisible && addZoomableView) {
-                        scheduleZoomableView()
+                    applyPhotoHolderRotationAfterReload {
+                        if (mIsFragmentVisible && addZoomableView) {
+                            scheduleZoomableView()
+                        }
                     }
                 }
 
@@ -935,22 +940,96 @@ class PhotoFragment : ViewPagerFragment() {
         }
     }
 
+    private fun toolbarRotationUniformScale(degrees: Int): Float {
+        val normalized = ((degrees % 360) + 360) % 360
+        if (normalized != 90 && normalized != 270) {
+            return 1f
+        }
+        val settings = binding.gesturesView.controller.settings
+        if (settings.hasImageSize() && settings.hasViewportSize()) {
+            val imageWidth = settings.imageWidth.toFloat()
+            val imageHeight = settings.imageHeight.toFloat()
+            val viewportWidth = settings.viewportWidth.toFloat()
+            val viewportHeight = settings.viewportHeight.toFloat()
+            if (imageWidth > 0f && imageHeight > 0f) {
+                val fitBefore = min(viewportWidth / imageWidth, viewportHeight / imageHeight)
+                val fitAfter = min(viewportWidth / imageHeight, viewportHeight / imageWidth)
+                return fitAfter / fitBefore
+            }
+        }
+        val holder = binding.photoHolder
+        if (holder.width > 0 && holder.height > 0) {
+            return max(holder.width, holder.height).toFloat() / min(holder.width, holder.height)
+        }
+        return 1f
+    }
+
+    private fun rotationAnimationTarget(): View {
+        return if (mIsSubsamplingVisible) binding.subsamplingView else binding.gesturesView
+    }
+
+    /** Subsampling is stacked on `gesturesView` without hiding it; hide the static layer during toolbar rotation. */
+    private fun hideStaticImageLayerBehind(animated: View) {
+        when (animated) {
+            binding.gesturesView -> binding.subsamplingView.beGone()
+            binding.subsamplingView -> binding.gesturesView.beGone()
+        }
+    }
+
+    private fun clearRotationAnimationTransforms() {
+        binding.photoHolder.apply {
+            rotation = 0f
+            scaleX = 1f
+            scaleY = 1f
+        }
+        binding.gesturesView.apply {
+            rotation = 0f
+            scaleX = 1f
+            scaleY = 1f
+        }
+        binding.subsamplingView.apply {
+            rotation = 0f
+            scaleX = 1f
+            scaleY = 1f
+            setLayerType(View.LAYER_TYPE_NONE, null)
+        }
+        binding.gesturesView.setLayerType(View.LAYER_TYPE_NONE, null)
+    }
+
     fun animateToolbarRotation(degrees: Int, onComplete: () -> Unit) {
         if (!isAdded) {
             onComplete()
             return
         }
+        val target = rotationAnimationTarget()
+        target.animate().cancel()
         binding.photoHolder.animate().cancel()
-        binding.photoHolder
-            .animate()
-            .rotation(binding.photoHolder.rotation + degrees)
-            .setDuration(DEFAULT_ANIMATION_DURATION.toLong())
-            .withEndAction { onComplete() }
-            .start()
+        target.post {
+            if (!isAdded) {
+                onComplete()
+                return@post
+            }
+            hideStaticImageLayerBehind(target)
+            val uniformScale = toolbarRotationUniformScale(degrees)
+            target.pivotX = target.width / 2f
+            target.pivotY = target.height / 2f
+            target.setLayerType(View.LAYER_TYPE_HARDWARE, null)
+            target.animate()
+                .rotation(target.rotation + degrees)
+                .scaleX(uniformScale)
+                .scaleY(uniformScale)
+                .setDuration(DEFAULT_ANIMATION_DURATION.toLong())
+                .withEndAction {
+                    target.setLayerType(View.LAYER_TYPE_NONE, null)
+                    onComplete()
+                }
+                .start()
+        }
     }
 
     fun reloadAfterDiskWrite() {
         binding.photoHolder.animate().cancel()
+        rotationAnimationTarget().animate().cancel()
         mResetPhotoHolderRotationAfterLoad = true
         mMedium.modified = File(mMedium.path).lastModified()
         mCurrentRotationDegrees = 0
@@ -960,17 +1039,30 @@ class PhotoFragment : ViewPagerFragment() {
         loadImage()
     }
 
-    private fun applyPhotoHolderRotationAfterReload() {
+    private fun applyPhotoHolderRotationAfterReload(afterReset: () -> Unit = {}) {
         if (!mResetPhotoHolderRotationAfterLoad) {
+            afterReset()
             return
         }
-        binding.photoHolder.post {
-            if (!mResetPhotoHolderRotationAfterLoad) {
-                return@post
+        val target = binding.gesturesView
+        val listener = object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                target.viewTreeObserver.removeOnPreDrawListener(this)
+                target.post {
+                    if (!mResetPhotoHolderRotationAfterLoad) {
+                        afterReset()
+                        return@post
+                    }
+                    mResetPhotoHolderRotationAfterLoad = false
+                    rotationAnimationTarget().animate().cancel()
+                    binding.photoHolder.animate().cancel()
+                    clearRotationAnimationTransforms()
+                    afterReset()
+                }
+                return true
             }
-            mResetPhotoHolderRotationAfterLoad = false
-            binding.photoHolder.rotation = 0f
         }
+        target.viewTreeObserver.addOnPreDrawListener(listener)
     }
 
     private fun initExtendedDetails() {
