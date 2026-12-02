@@ -29,6 +29,7 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.Toast
 import androidx.core.graphics.drawable.toDrawable
 import androidx.exifinterface.media.ExifInterface
+import androidx.appcompat.view.menu.MenuBuilder
 import androidx.print.PrintHelper
 import androidx.viewpager.widget.ViewPager
 import com.bumptech.glide.Glide
@@ -354,6 +355,9 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         }
 
         updateMenuItemColors(binding.mediumViewerToolbar.menu, forceWhiteIcons = true)
+        binding.mediumViewerToolbar.menu.findItem(R.id.menu_rotate)?.subMenu?.let { rotateMenu ->
+            (rotateMenu as? MenuBuilder)?.setOptionalIconsVisible(true)
+        }
         binding.mediumViewerToolbar.setOnMenuItemClickListener { menuItem ->
             if (getCurrentMedium() == null) {
                 return@setOnMenuItemClickListener true

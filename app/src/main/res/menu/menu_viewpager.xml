@@ -27,12 +27,15 @@
         <menu>
             <item
                 android:id="@+id/menu_rotate_right"
+                android:icon="@drawable/ic_rotate_right_vector"
                 android:title="@string/rotate_right" />
             <item
                 android:id="@+id/menu_rotate_left"
+                android:icon="@drawable/ic_rotate_left_vector"
                 android:title="@string/rotate_left" />
             <item
                 android:id="@+id/menu_rotate_one_eighty"
+                android:icon="@drawable/ic_rotate_one_eighty_vector"
                 android:title="@string/rotate_one_eighty" />
         </menu>
     </item>
