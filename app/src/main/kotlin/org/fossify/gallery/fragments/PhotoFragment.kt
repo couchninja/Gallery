@@ -929,6 +929,14 @@ class PhotoFragment : ViewPagerFragment() {
         }
     }
 
+    fun reloadAfterDiskWrite() {
+        mCurrentRotationDegrees = 0
+        mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
+        mIsSubsamplingVisible = false
+        binding.subsamplingView.beGone()
+        loadImage()
+    }
+
     private fun initExtendedDetails() {
         if (requireContext().config.showExtendedDetails) {
             ensureBackgroundThread {

@@ -98,7 +98,6 @@ import org.fossify.gallery.R
 import org.fossify.gallery.adapters.MyPagerAdapter
 import org.fossify.gallery.extensions.getCachedMedia
 import org.fossify.gallery.databinding.ActivityMediumBinding
-import org.fossify.gallery.dialogs.SaveAsDialog
 import org.fossify.gallery.dialogs.SlideshowDialog
 import org.fossify.gallery.extensions.config
 import org.fossify.gallery.extensions.getShortcutImage
@@ -384,7 +383,7 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
                 R.id.menu_force_landscape -> toggleOrientation(SCREEN_ORIENTATION_LANDSCAPE)
                 R.id.menu_force_landscape_reverse -> toggleOrientation(SCREEN_ORIENTATION_REVERSE_LANDSCAPE)
                 R.id.menu_default_orientation -> toggleOrientation(SCREEN_ORIENTATION_UNSPECIFIED)
-                R.id.menu_save_as -> saveImageAs()
+                R.id.menu_save_as -> savePendingGestureRotation()
                 R.id.menu_create_shortcut -> createShortcut()
                 R.id.menu_resize -> resizeImage()
                 R.id.menu_settings -> launchSettings()
@@ -838,8 +837,31 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun rotateBy(degrees: Int) {
-        getCurrentPhotoFragment()?.rotateImageViewBy(degrees)
-        refreshMenuItems()
+        saveRotationInPlace(degrees)
+    }
+
+    private fun savePendingGestureRotation() {
+        val photoFragment = getCurrentPhotoFragment() ?: return
+        val degrees = photoFragment.mCurrentRotationDegrees
+        if (degrees == 0) {
+            return
+        }
+        saveRotationInPlace(degrees)
+    }
+
+    private fun saveRotationInPlace(degrees: Int) {
+        val currPath = getCurrentPath()
+        val photoFragment = getCurrentPhotoFragment() ?: return
+        toast(org.fossify.commons.R.string.saving)
+        ensureBackgroundThread {
+            saveRotatedImageToFile(currPath, currPath, degrees, false) {
+                runOnUiThread {
+                    photoFragment.reloadAfterDiskWrite()
+                    refreshMenuItems()
+                    toast(org.fossify.commons.R.string.file_saved)
+                }
+            }
+        }
     }
 
     private fun toggleOrientation(orientation: Int) {
@@ -857,28 +879,6 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
             }
         } else {
             org.fossify.commons.R.drawable.ic_orientation_auto_vector
-        }
-    }
-
-    private fun saveImageAs() {
-        val currPath = getCurrentPath()
-        SaveAsDialog(this, currPath, false) {
-            val newPath = it
-            handleSAFDialog(it) {
-                if (!it) {
-                    return@handleSAFDialog
-                }
-
-                toast(org.fossify.commons.R.string.saving)
-                ensureBackgroundThread {
-                    val photoFragment = getCurrentPhotoFragment() ?: return@ensureBackgroundThread
-                    saveRotatedImageToFile(currPath, newPath, photoFragment.mCurrentRotationDegrees, true) {
-                        toast(org.fossify.commons.R.string.file_saved)
-                        getCurrentPhotoFragment()?.mCurrentRotationDegrees = 0
-                        refreshMenuItems()
-                    }
-                }
-            }
         }
     }
 
