@@ -852,13 +852,26 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     private fun saveRotationInPlace(degrees: Int) {
         val currPath = getCurrentPath()
         val photoFragment = getCurrentPhotoFragment() ?: return
+        var animationDone = false
+        var saveDone = false
+        fun finishIfReady() {
+            if (!animationDone || !saveDone) {
+                return
+            }
+            photoFragment.reloadAfterDiskWrite()
+            refreshMenuItems()
+            toast(org.fossify.commons.R.string.file_saved)
+        }
         toast(org.fossify.commons.R.string.saving)
+        photoFragment.animateToolbarRotation(degrees) {
+            animationDone = true
+            finishIfReady()
+        }
         ensureBackgroundThread {
             saveRotatedImageToFile(currPath, currPath, degrees, false) {
                 runOnUiThread {
-                    photoFragment.reloadAfterDiskWrite()
-                    refreshMenuItems()
-                    toast(org.fossify.commons.R.string.file_saved)
+                    saveDone = true
+                    finishIfReady()
                 }
             }
         }

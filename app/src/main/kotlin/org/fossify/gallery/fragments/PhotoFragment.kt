@@ -130,6 +130,7 @@ class PhotoFragment : ViewPagerFragment() {
     private var mCurrentGestureViewZoom = 1f
     private var mInitialZoom = 1f
     private var mHasInitialZoom = false
+    private var mResetPhotoHolderRotationAfterLoad = false
 
     private var mStoredShowExtendedDetails = false
     private var mStoredHideExtendedDetails = false
@@ -499,6 +500,7 @@ class PhotoFragment : ViewPagerFragment() {
                 loadWithGlide(path, addZoomableView)
             } else {
                 binding.gesturesView.setImageDrawable(drawable)
+                applyPhotoHolderRotationAfterReload()
             }
         } else {
             loadWithGlide(path, addZoomableView)
@@ -507,20 +509,18 @@ class PhotoFragment : ViewPagerFragment() {
 
     private fun loadWithGlide(path: String, addZoomableView: Boolean) {
         val priority = if (mIsFragmentVisible) Priority.IMMEDIATE else Priority.NORMAL
-        val options = RequestOptions()
+        var options = RequestOptions()
             .signature(mMedium.getKey())
             .format(DecodeFormat.PREFER_ARGB_8888)
             .priority(priority)
             .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
             .fitCenter()
-            .run {
-                if (mCurrentRotationDegrees != 0) {
-                    transform(Rotate(mCurrentRotationDegrees))
-                        .diskCacheStrategy(DiskCacheStrategy.NONE)
-                } else {
-                    this
-                }
-            }
+        if (mResetPhotoHolderRotationAfterLoad) {
+            options = options.skipMemoryCache(true).diskCacheStrategy(DiskCacheStrategy.NONE)
+        } else if (mCurrentRotationDegrees != 0) {
+            options = options.transform(Rotate(mCurrentRotationDegrees))
+                .diskCacheStrategy(DiskCacheStrategy.NONE)
+        }
 
         Glide.with(requireContext())
             .load(path)
@@ -530,6 +530,8 @@ class PhotoFragment : ViewPagerFragment() {
                     resetColorModeIfVisible()
                     if (activity != null && !activity!!.isDestroyed && !activity!!.isFinishing) {
                         tryLoadingWithPicasso(addZoomableView)
+                    } else {
+                        applyPhotoHolderRotationAfterReload()
                     }
                     return false
                 }
@@ -545,6 +547,7 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(resource)
                     val allowZoomingImages = context?.config?.allowZoomingImages ?: true
                     binding.gesturesView.controller.settings.isZoomEnabled = mMedium.isRaw() || mCurrentRotationDegrees != 0 || allowZoomingImages == false
+                    applyPhotoHolderRotationAfterReload()
                     if (mIsFragmentVisible && addZoomableView) {
                         scheduleZoomableView()
                     }
@@ -575,6 +578,7 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(binding.gesturesView.drawable)
                     binding.gesturesView.controller.settings.isZoomEnabled =
                         mMedium.isRaw() || mCurrentRotationDegrees != 0 || context?.config?.allowZoomingImages == false
+                    applyPhotoHolderRotationAfterReload()
                     if (mIsFragmentVisible && addZoomableView) {
                         scheduleZoomableView()
                     }
@@ -582,6 +586,7 @@ class PhotoFragment : ViewPagerFragment() {
 
                 override fun onError(e: Exception?) {
                     resetColorModeIfVisible()
+                    applyPhotoHolderRotationAfterReload()
                     if (mMedium.path != mOriginalPath) {
                         mMedium.path = mOriginalPath
                         loadImage()
@@ -790,6 +795,7 @@ class PhotoFragment : ViewPagerFragment() {
                         hideZoomableView()
                         return
                     }
+                    applyPhotoHolderRotationAfterReload()
                     background = ColorDrawable(
                         if (config.blackBackground) {
                             Color.BLACK
@@ -929,12 +935,42 @@ class PhotoFragment : ViewPagerFragment() {
         }
     }
 
+    fun animateToolbarRotation(degrees: Int, onComplete: () -> Unit) {
+        if (!isAdded) {
+            onComplete()
+            return
+        }
+        binding.photoHolder.animate().cancel()
+        binding.photoHolder
+            .animate()
+            .rotation(binding.photoHolder.rotation + degrees)
+            .setDuration(DEFAULT_ANIMATION_DURATION.toLong())
+            .withEndAction { onComplete() }
+            .start()
+    }
+
     fun reloadAfterDiskWrite() {
+        binding.photoHolder.animate().cancel()
+        mResetPhotoHolderRotationAfterLoad = true
+        mMedium.modified = File(mMedium.path).lastModified()
         mCurrentRotationDegrees = 0
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
         mIsSubsamplingVisible = false
         binding.subsamplingView.beGone()
         loadImage()
+    }
+
+    private fun applyPhotoHolderRotationAfterReload() {
+        if (!mResetPhotoHolderRotationAfterLoad) {
+            return
+        }
+        binding.photoHolder.post {
+            if (!mResetPhotoHolderRotationAfterLoad) {
+                return@post
+            }
+            mResetPhotoHolderRotationAfterLoad = false
+            binding.photoHolder.rotation = 0f
+        }
     }
 
     private fun initExtendedDetails() {
