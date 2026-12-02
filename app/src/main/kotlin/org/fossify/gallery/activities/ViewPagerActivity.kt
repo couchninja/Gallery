@@ -832,16 +832,12 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
         if (needsStupidWritePermissions(currentPath)) {
             handleSAFDialog(currentPath) {
                 if (it) {
-                    rotateBy(degrees)
+                    saveRotationInPlace(degrees)
                 }
             }
         } else {
-            rotateBy(degrees)
+            saveRotationInPlace(degrees)
         }
-    }
-
-    private fun rotateBy(degrees: Int) {
-        saveRotationInPlace(degrees)
     }
 
     private fun savePendingGestureRotation() {

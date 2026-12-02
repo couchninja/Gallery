@@ -133,7 +133,7 @@ class PhotoFragment : ViewPagerFragment() {
     private var mCurrentGestureViewZoom = 1f
     private var mInitialZoom = 1f
     private var mHasInitialZoom = false
-    private var mResetPhotoHolderRotationAfterLoad = false
+    private var mPendingToolbarRotationReload = false
     private var mDeferSubsamplingHideUntilReloadDrawn = false
 
     private var mStoredShowExtendedDetails = false
@@ -504,7 +504,7 @@ class PhotoFragment : ViewPagerFragment() {
                 loadWithGlide(path, addZoomableView)
             } else {
                 binding.gesturesView.setImageDrawable(drawable)
-                applyPhotoHolderRotationAfterReload()
+                finishToolbarRotationReloadIfNeeded()
             }
         } else {
             loadWithGlide(path, addZoomableView)
@@ -519,7 +519,7 @@ class PhotoFragment : ViewPagerFragment() {
             .priority(priority)
             .diskCacheStrategy(DiskCacheStrategy.RESOURCE)
             .fitCenter()
-        if (mResetPhotoHolderRotationAfterLoad) {
+        if (mPendingToolbarRotationReload) {
             options = options.skipMemoryCache(true).diskCacheStrategy(DiskCacheStrategy.NONE)
             binding.gesturesView.drawable?.let { options = options.placeholder(it).error(it) }
         } else if (mCurrentRotationDegrees != 0) {
@@ -536,7 +536,7 @@ class PhotoFragment : ViewPagerFragment() {
                     if (activity != null && !activity!!.isDestroyed && !activity!!.isFinishing) {
                         tryLoadingWithPicasso(addZoomableView)
                     } else {
-                        applyPhotoHolderRotationAfterReload()
+                        finishToolbarRotationReloadIfNeeded()
                     }
                     return false
                 }
@@ -552,11 +552,7 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(resource)
                     val allowZoomingImages = context?.config?.allowZoomingImages ?: true
                     binding.gesturesView.controller.settings.isZoomEnabled = mMedium.isRaw() || mCurrentRotationDegrees != 0 || allowZoomingImages == false
-                    applyPhotoHolderRotationAfterReload {
-                        if (mIsFragmentVisible && addZoomableView) {
-                            scheduleZoomableView()
-                        }
-                    }
+                    afterPreviewDrawableReady(addZoomableView)
                     return false
                 }
             }).into(binding.gesturesView)
@@ -584,16 +580,12 @@ class PhotoFragment : ViewPagerFragment() {
                     applyProperColorMode(binding.gesturesView.drawable)
                     binding.gesturesView.controller.settings.isZoomEnabled =
                         mMedium.isRaw() || mCurrentRotationDegrees != 0 || context?.config?.allowZoomingImages == false
-                    applyPhotoHolderRotationAfterReload {
-                        if (mIsFragmentVisible && addZoomableView) {
-                            scheduleZoomableView()
-                        }
-                    }
+                    afterPreviewDrawableReady(addZoomableView)
                 }
 
                 override fun onError(e: Exception?) {
                     resetColorModeIfVisible()
-                    applyPhotoHolderRotationAfterReload()
+                    finishToolbarRotationReloadIfNeeded()
                     if (mMedium.path != mOriginalPath) {
                         mMedium.path = mOriginalPath
                         loadImage()
@@ -802,7 +794,6 @@ class PhotoFragment : ViewPagerFragment() {
                         hideZoomableView()
                         return
                     }
-                    applyPhotoHolderRotationAfterReload()
                     background = ColorDrawable(
                         if (config.blackBackground) {
                             Color.BLACK
@@ -942,10 +933,25 @@ class PhotoFragment : ViewPagerFragment() {
         }
     }
 
+    private fun normalizedRotationDegrees(degrees: Int) = ((degrees % 360) + 360) % 360
+
+    private fun afterPreviewDrawableReady(addZoomableView: Boolean) {
+        finishToolbarRotationReloadIfNeeded {
+            if (mIsFragmentVisible && addZoomableView) {
+                scheduleZoomableView()
+            }
+        }
+    }
+
+    private fun cancelToolbarRotationAnimations() {
+        binding.gesturesView.animate().cancel()
+        binding.subsamplingView.animate().cancel()
+    }
+
     private fun toolbarRotationUniformScale(degrees: Int): Float {
-        val normalized = ((degrees % 360) + 360) % 360
-        if (normalized != 90 && normalized != 270) {
-            return 1f
+        when (normalizedRotationDegrees(degrees)) {
+            90, 270 -> Unit
+            else -> return 1f
         }
         val settings = binding.gesturesView.controller.settings
         if (settings.hasImageSize() && settings.hasViewportSize()) {
@@ -970,7 +976,6 @@ class PhotoFragment : ViewPagerFragment() {
         return if (mIsSubsamplingVisible) binding.subsamplingView else binding.gesturesView
     }
 
-    /** Subsampling is stacked on `gesturesView` without hiding it; hide the static layer during toolbar rotation. */
     private fun hideStaticImageLayerBehind(animated: View) {
         when (animated) {
             binding.gesturesView -> binding.subsamplingView.beGone()
@@ -992,23 +997,14 @@ class PhotoFragment : ViewPagerFragment() {
     }
 
     private fun clearRotationAnimationTransforms() {
-        binding.photoHolder.apply {
-            rotation = 0f
-            scaleX = 1f
-            scaleY = 1f
+        listOf(binding.gesturesView, binding.subsamplingView).forEach { view ->
+            view.apply {
+                rotation = 0f
+                scaleX = 1f
+                scaleY = 1f
+                setLayerType(View.LAYER_TYPE_NONE, null)
+            }
         }
-        binding.gesturesView.apply {
-            rotation = 0f
-            scaleX = 1f
-            scaleY = 1f
-        }
-        binding.subsamplingView.apply {
-            rotation = 0f
-            scaleX = 1f
-            scaleY = 1f
-            setLayerType(View.LAYER_TYPE_NONE, null)
-        }
-        binding.gesturesView.setLayerType(View.LAYER_TYPE_NONE, null)
     }
 
     fun animateToolbarRotation(degrees: Int, onComplete: () -> Unit) {
@@ -1017,8 +1013,7 @@ class PhotoFragment : ViewPagerFragment() {
             return
         }
         val target = rotationAnimationTarget()
-        target.animate().cancel()
-        binding.photoHolder.animate().cancel()
+        cancelToolbarRotationAnimations()
         target.post {
             if (!isAdded) {
                 onComplete()
@@ -1044,10 +1039,8 @@ class PhotoFragment : ViewPagerFragment() {
     }
 
     fun reloadAfterDiskWrite() {
-        binding.photoHolder.animate().cancel()
-        binding.gesturesView.animate().cancel()
-        binding.subsamplingView.animate().cancel()
-        mResetPhotoHolderRotationAfterLoad = true
+        cancelToolbarRotationAnimations()
+        mPendingToolbarRotationReload = true
         mMedium.modified = File(mMedium.path).lastModified()
         mCurrentRotationDegrees = 0
         mLoadZoomableViewHandler.removeCallbacksAndMessages(null)
@@ -1062,31 +1055,28 @@ class PhotoFragment : ViewPagerFragment() {
         loadImage()
     }
 
-    private fun applyPhotoHolderRotationAfterReload(afterReset: () -> Unit = {}) {
-        if (!mResetPhotoHolderRotationAfterLoad) {
-            afterReset()
+    private fun finishToolbarRotationReloadIfNeeded(afterHandoff: () -> Unit = {}) {
+        if (!mPendingToolbarRotationReload) {
+            afterHandoff()
             return
         }
-        val target = binding.gesturesView
-        val listener = object : ViewTreeObserver.OnPreDrawListener {
+        val preview = binding.gesturesView
+        preview.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
-                target.viewTreeObserver.removeOnPreDrawListener(this)
-                target.post {
-                    if (!mResetPhotoHolderRotationAfterLoad) {
-                        afterReset()
+                preview.viewTreeObserver.removeOnPreDrawListener(this)
+                preview.post {
+                    if (!mPendingToolbarRotationReload) {
+                        afterHandoff()
                         return@post
                     }
-                    mResetPhotoHolderRotationAfterLoad = false
-                    binding.photoHolder.animate().cancel()
-                    binding.gesturesView.animate().cancel()
-                    binding.subsamplingView.animate().cancel()
+                    mPendingToolbarRotationReload = false
+                    cancelToolbarRotationAnimations()
                     completeToolbarRotationReloadHandoff()
-                    afterReset()
+                    afterHandoff()
                 }
                 return true
             }
-        }
-        target.viewTreeObserver.addOnPreDrawListener(listener)
+        })
     }
 
     private fun initExtendedDetails() {
