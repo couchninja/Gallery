@@ -237,7 +237,7 @@ class Config(context: Context) : BaseConfig(context) {
         set(showSwipeFpsOverlay) = prefs.edit().putBoolean(SHOW_SWIPE_FPS_OVERLAY, showSwipeFpsOverlay).apply()
 
     var screenRotation: Int
-        get() = prefs.getInt(SCREEN_ROTATION, ROTATE_BY_SYSTEM_SETTING)
+        get() = prefs.getInt(SCREEN_ROTATION, ROTATE_BY_DEVICE_ROTATION)
         set(screenRotation) = prefs.edit().putInt(SCREEN_ROTATION, screenRotation).apply()
 
     var fileLoadingPriority: Int
