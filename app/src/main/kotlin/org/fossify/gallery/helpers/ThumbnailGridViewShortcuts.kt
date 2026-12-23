@@ -14,6 +14,7 @@ object ThumbnailGridViewShortcuts {
     private val quickLaunchViews = listOf(
         ThumbnailGridView.UNRATED to R.drawable.ic_shortcut_unrated,
         ThumbnailGridView.CARDS to R.drawable.ic_shortcut_cards,
+        ThumbnailGridView.AH to R.drawable.ic_shortcut_cards,
     )
 
     fun refresh(context: Context) {

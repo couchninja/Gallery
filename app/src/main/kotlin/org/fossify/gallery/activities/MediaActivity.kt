@@ -237,6 +237,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     private var mCurrentThumbnailGridView = ThumbnailGridView.ALL
     private var mThumbnailGridTagFilter: String? = null
     private var mThumbnailGridTagsScreenOpen = false
+    private var mOpenAhViewerPending = false
     private var mStickyUnratedPaths: LinkedHashSet<String>? = null
     private var mThumbnailGridViewFromShortcut: ThumbnailGridView? = null
     private var mLaunchedFromThumbnailShortcut = false
@@ -309,8 +310,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             onViewSelected = { view -> selectThumbnailGridView(view) },
             currentView = { mCurrentThumbnailGridView },
             onViewReselected = { view ->
-                if (view == ThumbnailGridView.TAGS) {
-                    openThumbnailGridTagsScreen()
+                when (view) {
+                    ThumbnailGridView.TAGS -> openThumbnailGridTagsScreen()
+                    ThumbnailGridView.AH -> {
+                        mOpenAhViewerPending = true
+                        maybeOpenAhTaggedViewer()
+                    }
+                    else -> {}
                 }
             },
             topChrome = binding.mediaTopChrome,
@@ -1400,9 +1406,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
     }
 
     private fun selectThumbnailGridView(view: ThumbnailGridView) {
-        if (view == ThumbnailGridView.TAGS) {
-            openThumbnailGridTagsScreen()
-            return
+        when (view) {
+            ThumbnailGridView.TAGS -> {
+                openThumbnailGridTagsScreen()
+                return
+            }
+            ThumbnailGridView.AH -> mOpenAhViewerPending = true
+            else -> {}
         }
         commitThumbnailGridView(view)
     }
@@ -1414,10 +1424,13 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
             return
         }
 
-        if (view == ThumbnailGridView.TAGS) {
-            selectThumbnailGridView(ThumbnailGridView.TAGS)
-        } else {
-            commitThumbnailGridView(view)
+        when (view) {
+            ThumbnailGridView.TAGS -> selectThumbnailGridView(ThumbnailGridView.TAGS)
+            ThumbnailGridView.AH -> {
+                mOpenAhViewerPending = true
+                commitThumbnailGridView(view)
+            }
+            else -> commitThumbnailGridView(view)
         }
     }
 
@@ -1464,6 +1477,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         }
         val previousView = mCurrentThumbnailGridView
         mCurrentThumbnailGridView = view
+        if (view != ThumbnailGridView.AH) {
+            mOpenAhViewerPending = false
+        }
         if (view != ThumbnailGridView.TAGS) {
             mThumbnailGridTagFilter = null
             ThumbnailGridViewConfig.setSelectedView(this, folderKeyForThumbnailGridViews(mPath, mShowAll), view)
@@ -1499,6 +1515,9 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         } else {
             refreshStickyUnratedPathsFromRawMedia()
             applyCurrentThumbnailGridView(diff = false)
+        }
+        if (view == ThumbnailGridView.AH) {
+            maybeOpenAhTaggedViewer()
         }
     }
 
@@ -1622,8 +1641,28 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 refreshDisplayedExifRatings()
             }
             applyThumbnailGridViewShortcutAfterMediaLoaded()
+            maybeOpenAhTaggedViewer()
         }
 
+    }
+
+    private fun maybeOpenAhTaggedViewer() {
+        if (!mOpenAhViewerPending || mCurrentThumbnailGridView != ThumbnailGridView.AH) {
+            return
+        }
+        if (mRawMedia.isEmpty() && mIsGettingMedia) {
+            return
+        }
+        val firstPath = mMedia.filterIsInstance<Medium>().firstOrNull()?.path
+        if (firstPath == null) {
+            if (!mIsGettingMedia) {
+                mOpenAhViewerPending = false
+            }
+            return
+        }
+        mOpenAhViewerPending = false
+        mWasFullscreenViewOpen = true
+        openInViewPager(firstPath)
     }
 
     override fun tryDeleteFiles(fileDirItems: ArrayList<FileDirItem>, skipRecycleBin: Boolean) {

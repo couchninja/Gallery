@@ -51,6 +51,12 @@ enum class ThumbnailGridView(
         labelRes = R.string.thumbnail_grid_view_cards,
         iconRes = R.drawable.ic_cards_vector,
     ),
+    AH(
+        storageId = "ah",
+        menuItemId = R.id.thumbnail_view_ah,
+        labelRes = R.string.thumbnail_grid_view_ah,
+        iconRes = R.drawable.ic_cards_vector,
+    ),
     FAVORITES(
         storageId = "favorites",
         menuItemId = R.id.thumbnail_view_favorites,
@@ -80,6 +86,7 @@ enum class ThumbnailGridView(
             TAGS -> selectedTagPaths != null && medium.path in selectedTagPaths
             CARDS -> mediumHasCardTag(medium)
             FAVORITES -> mediumHasFavoriteTag(medium)
+            AH -> mediumHasAhTag(medium)
             RECYCLE_BIN -> true
         }
     }
@@ -90,6 +97,10 @@ enum class ThumbnailGridView(
 
     private fun mediumHasFavoriteTag(medium: Medium): Boolean {
         return XmpTagDisplay.mediumHasFavoriteTag(XmpTagIndex.getTags(medium.path))
+    }
+
+    private fun mediumHasAhTag(medium: Medium): Boolean {
+        return XmpTagDisplay.mediumHasAhTag(XmpTagIndex.getTags(medium.path))
     }
 
     companion object {
