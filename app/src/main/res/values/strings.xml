@@ -282,6 +282,7 @@
     <string name="edit_xmp_tags_add">Add a new tag</string>
     <string name="edit_xmp_tags_hint">Tag name</string>
     <string name="edit_xmp_tags_add_button">Add</string>
+    <string name="edit_xmp_tags_close">Close</string>
     <string name="thumbnail_spacing">Thumbnail spacing</string>
     <string name="show_file_count_line">Show file count on a separate line</string>
     <string name="show_file_count_brackets">Show file count in brackets</string>

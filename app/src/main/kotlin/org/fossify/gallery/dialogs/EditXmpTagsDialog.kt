@@ -42,7 +42,7 @@ class EditXmpTagsDialog(
 
         var committed = false
         activity.getAlertDialogBuilder()
-            .setPositiveButton(org.fossify.commons.R.string.ok) { _, _ ->
+            .setPositiveButton(R.string.edit_xmp_tags_close) { _, _ ->
                 committed = true
                 commit(onTags, onBulkTags)
             }

@@ -22,6 +22,12 @@
         android:title="@string/share"
         app:showAsAction="always" />
     <item
+        android:id="@+id/cab_set_tags"
+        android:icon="@drawable/ic_xmp_tags_vector"
+        android:showAsAction="always"
+        android:title="@string/set_xmp_tags"
+        app:showAsAction="always" />
+    <item
         android:id="@+id/cab_rotate"
         android:icon="@drawable/ic_rotate_right_vector"
         android:title="@string/rotate"
@@ -96,11 +102,6 @@
         android:id="@+id/cab_set_rating"
         android:icon="@drawable/ic_star_outline_vector"
         android:title="@string/set_exif_rating"
-        app:showAsAction="ifRoom" />
-    <item
-        android:id="@+id/cab_set_tags"
-        android:icon="@drawable/ic_xmp_tags_vector"
-        android:title="@string/set_xmp_tags"
         app:showAsAction="ifRoom" />
     <item
         android:id="@+id/cab_restore_recycle_bin_files"
