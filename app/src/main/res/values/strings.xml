@@ -366,6 +366,7 @@
     <string name="thumbnail_grid_view_tags">Tags</string>
     <string name="thumbnail_grid_view_cards">Cards</string>
     <string name="thumbnail_grid_view_ah">AH</string>
+    <string name="thumbnail_grid_view_ah_empty">No photos are tagged with AH. Add the AH tag from the photo viewer to list a photo here.</string>
     <string name="thumbnail_grid_view_favorites">Favorites</string>
     <string name="thumbnail_grid_view_tags_loading">Loading tags…</string>
     <string name="thumbnail_grid_view_tags_empty">No tags found</string>

@@ -1545,12 +1545,29 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
                 getMediaAdapter()?.updateMedia(mMedia, diff)
                 handleGridSpacing()
             }
+            refreshThumbnailGridEmptyPlaceholders(mMedia.filterIsInstance<Medium>().isEmpty())
         } else {
             searchQueryChanged(mLastSearchedText)
         }
         if (mShowAll && shouldShowThumbnailGridViewsBar()) {
             scheduleGridPaintMarker("viewSwitchPaint")
         }
+    }
+
+    private fun refreshThumbnailGridEmptyPlaceholders(showEmpty: Boolean) {
+        binding.mediaEmptyTextPlaceholder.beVisibleIf(showEmpty)
+        if (!showEmpty) {
+            binding.mediaEmptyTextPlaceholder2.beGone()
+            binding.mediaFastscroller.beVisible()
+            return
+        }
+        binding.mediaEmptyTextPlaceholder.text = if (mCurrentThumbnailGridView == ThumbnailGridView.AH) {
+            getString(R.string.thumbnail_grid_view_ah_empty)
+        } else {
+            getString(R.string.no_media_with_filters)
+        }
+        binding.mediaEmptyTextPlaceholder2.beVisibleIf(mCurrentThumbnailGridView != ThumbnailGridView.AH)
+        binding.mediaFastscroller.beGone()
     }
 
     private fun buildGroupedMediaForCurrentView(): ArrayList<ThumbnailItem> {
@@ -1619,13 +1636,7 @@ class MediaActivity : SimpleActivity(), MediaOperationsListener {
         runOnUiThread {
             hideLoadingStatus()
             val visibleMedia = mMedia.filterIsInstance<Medium>()
-            binding.mediaEmptyTextPlaceholder.beVisibleIf(visibleMedia.isEmpty() && !isFromCache)
-            binding.mediaEmptyTextPlaceholder2.beVisibleIf(visibleMedia.isEmpty() && !isFromCache)
-
-            if (binding.mediaEmptyTextPlaceholder.isVisible()) {
-                binding.mediaEmptyTextPlaceholder.text = getString(R.string.no_media_with_filters)
-            }
-            binding.mediaFastscroller.beVisibleIf(binding.mediaEmptyTextPlaceholder.isGone())
+            refreshThumbnailGridEmptyPlaceholders(visibleMedia.isEmpty() && !isFromCache)
             setupAdapter()
             binding.mediaGrid.post { LibraryCrawlCoordinator.onFirstGridDrawn() }
             if (mShowAll) {
