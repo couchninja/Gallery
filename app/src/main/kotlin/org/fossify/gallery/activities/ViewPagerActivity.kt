@@ -1623,22 +1623,28 @@ class ViewPagerActivity : BaseViewerActivity(), ViewPager.OnPageChangeListener, 
     }
 
     private fun refreshUI(media: ArrayList<Medium>, refetchViewPagerPosition: Boolean) {
-        mPrevHashcode = media.hashCode()
-        mMediaFiles = media
-
-        if (refetchViewPagerPosition || mPos == -1) {
-            mPos = getPositionInList(media)
-            if (mPos == -1) {
-                min(mPos, media.lastIndex)
+        runOnUiThread {
+            if (isDestroyed) {
+                return@runOnUiThread
             }
+
+            mPrevHashcode = media.hashCode()
+            mMediaFiles = media
+
+            if (refetchViewPagerPosition || mPos == -1) {
+                mPos = getPositionInList(media)
+                if (mPos == -1) {
+                    min(mPos, media.lastIndex)
+                }
+            }
+
+            updateActionbarTitle()
+            updatePagerItems(mMediaFiles.toMutableList())
+
+            refreshMenuItems()
+            checkOrientation()
+            initBottomActions()
         }
-
-        updateActionbarTitle()
-        updatePagerItems(mMediaFiles.toMutableList())
-
-        refreshMenuItems()
-        checkOrientation()
-        initBottomActions()
     }
 
     private fun getPositionInList(items: MutableList<Medium>): Int {
